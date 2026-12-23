@@ -4,6 +4,8 @@
 
 **Approach:** replace the renderer first, while still on Qt5, then switch to Qt6. `qlitehtml` builds on both, so the two risky changes land separately and the old and new builds can be compared side by side.
 
+**Status (2026-12-23):** all steps are done, the results are on the `qt6` branch. Not tested: the Akonadi plugin, Windows and macOS builds.
+
 ## Decisions
 - **HTML renderer (decided):** litehtml first. QtWebEngine is the fallback if step 2 fails.
 - **Licence (decided):** `qlitehtml` is GPLv3 with a Qt exception, so the combined program becomes GPLv3. Trojitá's own files keep their licence.

@@ -143,7 +143,7 @@ struct Fixture {
     }
     QImage render()
     {
-        QImage image(view.size(), QImage::Format_RGB32);
+        QImage image(view.size().boundedTo(QSize(2000, 2000)), QImage::Format_RGB32);
         view.render(&image);
         return image;
     }
