@@ -27,6 +27,7 @@
 #include <QDebug>
 #include <QDesktopServices>
 #include <QLayout>
+#include <QStackedLayout>
 #include <QMouseEvent>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -715,6 +716,24 @@ void EmbeddedWebView::updateHover(const QPoint &pos)
     }
 }
 
+/** @short Sum of the left and right margins around the widget, including these of all nested layouts, or -1 if it is not there */
+static int horizontalMargins(QLayout *layout, QWidget *widget)
+{
+    // QStackedLayout uses the whole area no matter what its margins say
+    const QMargins margins = qobject_cast<QStackedLayout *>(layout) ? QMargins() : layout->contentsMargins();
+    for (int i = 0; i < layout->count(); ++i) {
+        QLayoutItem *item = layout->itemAt(i);
+        if (item->widget() == widget)
+            return margins.left() + margins.right();
+        if (QLayout *nested = item->layout()) {
+            const int inner = horizontalMargins(nested, widget);
+            if (inner >= 0)
+                return margins.left() + margins.right() + inner;
+        }
+    }
+    return -1;
+}
+
 void EmbeddedWebView::findScrollParent()
 {
     if (m_scrollParent)
@@ -723,31 +742,30 @@ void EmbeddedWebView::findScrollParent()
     const int frameWidth = 2*style()->pixelMetric(QStyle::PM_DefaultFrameWidth);
     m_scrollParentPadding = frameWidth;
     QWidget *runner = this;
+    QWidget *child = nullptr;
     QMargins margins;
     while (runner) {
         runner->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         margins = runner->contentsMargins();
         m_scrollParentPadding += margins.left() + margins.right() + frameWidth;
-        if (runner->layout()) {
-            runner->layout()->contentsMargins();
-            m_scrollParentPadding += margins.left() + margins.right();
-        }
+        if (child && runner->layout())
+            m_scrollParentPadding += qMax(0, horizontalMargins(runner->layout(), child));
         QWidget *p = runner->parentWidget();
         if (p && qobject_cast<MessageView*>(runner) && // is this a MessageView?
             p->objectName() == QLatin1String("qt_scrollarea_viewport") && // in a viewport?
             qobject_cast<QAbstractScrollArea*>(p->parentWidget())) { // that is used?
             margins = p->contentsMargins();
             m_scrollParentPadding += margins.left() + margins.right() + frameWidth;
-            if (p->layout()) {
-                margins = p->layout()->contentsMargins();
-                m_scrollParentPadding += margins.left() + margins.right();
-            }
+            if (p->layout())
+                m_scrollParentPadding += qMax(0, horizontalMargins(p->layout(), runner));
             m_scrollParent = p->parentWidget();
             break; // then we have our actual message view
         }
+        child = runner;
         runner = p;
     }
-    m_scrollParentPadding += style()->pixelMetric(QStyle::PM_ScrollBarExtent, 0, m_scrollParent);
+    m_scrollParentPadding += style()->pixelMetric(QStyle::PM_ScrollBarExtent, 0, m_scrollParent)
+            + qMax(0, style()->pixelMetric(QStyle::PM_ScrollView_ScrollBarSpacing, 0, m_scrollParent));
     if (m_scrollParent)
         m_scrollParent->installEventFilter(this);
 }
@@ -755,8 +773,9 @@ void EmbeddedWebView::findScrollParent()
 void EmbeddedWebView::showEvent(QShowEvent *se)
 {
     QWidget::showEvent(se);
-    if (!m_scrollParent) // it would be much easier if the parents were just passed with the constructor ;-)
-        findScrollParent();
+    // It would be much easier if the parents were just passed with the constructor ;-)
+    // When the parent has changed, we weren't a part of its layout yet, so the margins have to be checked again.
+    findScrollParent();
     m_sizeContrainTimer->start();
 }
 
