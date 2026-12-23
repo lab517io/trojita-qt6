@@ -123,7 +123,7 @@ QMimeData *MessageComposer::mimeData(const QModelIndexList &indexes) const
     if (items.isEmpty())
         return 0;
 
-    stream << items.size();
+    stream << static_cast<int>(items.size()); // 32bit no matter what Qt version
     Q_FOREACH(const AttachmentItem *attachment, items) {
         attachment->asDroppableMimeData(stream);
     }

@@ -23,13 +23,12 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QDesktopWidget>
 #include <QDrag>
 #include <QFontMetrics>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QPainter>
-#include <QSignalMapper>
+#include <QScreen>
 #include <QTimer>
 #include "MsgItemDelegate.h"
 #include "Imap/Model/MsgListModel.h"
@@ -46,8 +45,6 @@ MsgListView::MsgListView(QWidget *parent, Imap::Mailbox::FavoriteTagsModel *m_fa
     connect(this, &QTreeView::expanded, this, &MsgListView::slotExpandWholeSubtree);
     connect(header(), &QHeaderView::sectionCountChanged, this, &MsgListView::slotUpdateHeaderActions);
     header()->setContextMenuPolicy(Qt::ActionsContextMenu);
-    headerFieldsMapper = new QSignalMapper(this);
-    connect(headerFieldsMapper, &QSignalMapper::mappedInt, this, &MsgListView::slotHeaderSectionVisibilityToggled);
 
     setUniformRowHeights(true);
     setAllColumnsShowFocus(true);
@@ -176,7 +173,7 @@ void MsgListView::startDrag(Qt::DropActions supportedActions)
             return;
 
         // use screen width and itemDelegate()->sizeHint() to determine size of the pixmap
-        int screenWidth = QApplication::desktop()->screenGeometry(this).width();
+        int screenWidth = screen()->geometry().width();
         int maxWidth = qMax(400, screenWidth / 4);
         QSize size(maxWidth, 0);
 
@@ -315,7 +312,6 @@ void MsgListView::slotUpdateHeaderActions()
     QList<QAction *> actions = header()->actions();
     Q_FOREACH(QAction *action, actions) {
         header()->removeAction(action);
-        headerFieldsMapper->removeMappings(action);
         action->deleteLater();
     }
     actions.clear();
@@ -325,8 +321,7 @@ void MsgListView::slotUpdateHeaderActions()
         QAction *action = new QAction(message, this);
         action->setCheckable(true);
         action->setChecked(true);
-        connect(action, &QAction::toggled, headerFieldsMapper, static_cast<void (QSignalMapper::*)()>(&QSignalMapper::map));
-        headerFieldsMapper->setMapping(action, i);
+        connect(action, &QAction::toggled, this, [this, i]() { slotHeaderSectionVisibilityToggled(i); });
         header()->addAction(action);
 
         // Next, add some special handling of certain columns

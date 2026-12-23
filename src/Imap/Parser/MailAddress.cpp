@@ -27,7 +27,6 @@
 #include <QTextDocument>
 #include <QUrl>
 #include <QUrlQuery>
-#include <QTextCodec>
 #include "MailAddress.h"
 #include "../Model/MailboxTree.h"
 #include "../Encoders.h"
@@ -159,7 +158,7 @@ QString MailAddress::prettyList(const QVariantList &list, FormattingMode mode)
 {
     QStringList buf;
     for (QVariantList::const_iterator it = list.begin(); it != list.end(); ++it) {
-        Q_ASSERT(it->type() == QVariant::StringList);
+        Q_ASSERT(it->userType() == QMetaType::QStringList);
         QStringList item = it->toStringList();
         Q_ASSERT(item.size() == 4);
         MailAddress a(item[0], item[1], item[2], item[3]);

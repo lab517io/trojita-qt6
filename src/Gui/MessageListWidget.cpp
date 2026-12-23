@@ -208,7 +208,7 @@ void MessageListWidget::slotUpdateSearchCursor()
     }
     if (te < 0)
         return; // not inside tag?
-    if (m_quickSearchText->text().midRef(ts, m_queryPlaceholder.length()) == m_queryPlaceholder)
+    if (m_quickSearchText->text().mid(ts, m_queryPlaceholder.length()) == m_queryPlaceholder)
         m_quickSearchText->setSelection(ts, m_queryPlaceholder.length());
 }
 

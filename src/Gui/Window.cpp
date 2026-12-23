@@ -23,7 +23,6 @@
 
 #include <QAuthenticator>
 #include <QDesktopServices>
-#include <QDesktopWidget>
 #include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
@@ -1920,7 +1919,7 @@ void MainWindow::slotResend()
     auto recipients = QList<QPair<Composer::RecipientKind,QString>>();
     for (const auto &kind: {Imap::Mailbox::RoleMessageTo, Imap::Mailbox::RoleMessageCc, Imap::Mailbox::RoleMessageBcc}) {
         for (const auto &oneAddr : index.data(kind).toList()) {
-            Q_ASSERT(oneAddr.type() == QVariant::StringList);
+            Q_ASSERT(oneAddr.userType() == QMetaType::QStringList);
             QStringList item = oneAddr.toStringList();
             Q_ASSERT(item.size() == 4);
             Imap::Message::MailAddress a(item[0], item[1], item[2], item[3]);
@@ -2654,7 +2653,7 @@ void MainWindow::saveSizesAndState()
     if (m_skipSavingOfUI)
         return;
 
-    QRect geometry = qApp->desktop()->availableGeometry(this);
+    QRect geometry = screen()->availableGeometry();
     QString key = settingsKeyForLayout(m_layoutMode);
     if (key.isEmpty())
         return;
@@ -2673,7 +2672,7 @@ void MainWindow::saveSizesAndState()
     items << QByteArray::number(menuBar()->isVisible());
     QByteArray buf;
     QDataStream stream(&buf, QIODevice::WriteOnly);
-    stream << items.size();
+    stream << static_cast<int>(items.size()); // the on-disk format has always been 32bit
     Q_FOREACH(const QByteArray &item, items) {
         stream << item;
     }
@@ -2688,7 +2687,7 @@ void MainWindow::saveRawStateSetting(bool enabled)
 
 void MainWindow::applySizesAndState()
 {
-    QRect geometry = qApp->desktop()->availableGeometry(this);
+    QRect geometry = screen()->availableGeometry();
     QString key = settingsKeyForLayout(m_layoutMode);
     if (key.isEmpty())
         return;

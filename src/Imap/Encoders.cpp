@@ -316,7 +316,7 @@ namespace {
         }
 
         // Copy anything left
-        out.append(str.midRef(lastPos));
+        out.append(str.mid(lastPos));
 
         return out;
     }

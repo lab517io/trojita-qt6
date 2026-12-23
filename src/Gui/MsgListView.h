@@ -26,7 +26,6 @@
 #include <QTreeView>
 #include "Imap/Model/FavoriteTagsModel.h"
 
-class QSignalMapper;
 
 namespace Imap {
 namespace Mailbox {
@@ -82,7 +81,6 @@ private:
     void setCurrentIndexToNextValid(const QModelIndex &current);
     static Imap::Mailbox::PrettyMsgListModel *findPrettyMsgListModel(QAbstractItemModel *model);
 
-    QSignalMapper *headerFieldsMapper;
     QTimer *m_naviActivationTimer;
     bool m_autoActivateAfterKeyNavigation;
     bool m_autoResizeSections;

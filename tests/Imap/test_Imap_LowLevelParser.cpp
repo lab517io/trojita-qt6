@@ -369,19 +369,19 @@ void ImapLowLevelParserTest::testGetAnything()
 
     line = "1337"; pos = 0;
     res = getAnything( line, pos );
-    Q_ASSERT( res.canConvert( QVariant::Int ) );
+    Q_ASSERT( res.canConvert<int>() );
     QCOMPARE( 1337, res.toInt() );
     QCOMPARE( pos, line.size() );
 
     line = "0 666";
     pos = 0;
     res = getAnything( line, pos );
-    Q_ASSERT( res.canConvert( QVariant::Int ) );
+    Q_ASSERT( res.canConvert<int>() );
     QCOMPARE( 0, res.toInt() );
     QCOMPARE( line.at( pos ), ' ' );
     ++pos;
     res = getAnything( line, pos );
-    Q_ASSERT( res.canConvert( QVariant::Int ) );
+    Q_ASSERT( res.canConvert<int>() );
     QCOMPARE( 666, res.toInt() );
     QCOMPARE( pos, line.size() );
 

@@ -1715,7 +1715,7 @@ void ComposeWidget::saveDraft(const QString &path)
     QDataStream stream(&file);
     stream.setVersion(QDataStream::Qt_4_6);
     stream << trojitaDraftVersion << m_explicitDraft << ui->sender->currentText();
-    stream << m_recipients.count();
+    stream << static_cast<int>(m_recipients.count()); // 32bit no matter what Qt version
     for (int i = 0; i < m_recipients.count(); ++i) {
         stream << m_recipients.at(i).first->itemData(m_recipients.at(i).first->currentIndex()).toInt();
         stream << m_recipients.at(i).second->text();
