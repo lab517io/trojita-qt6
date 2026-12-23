@@ -5,12 +5,13 @@
 #
 # The build has to be configured with -DCMAKE_INSTALL_PREFIX=/usr. The second argument is a directory with executable
 # linuxdeploy-x86_64.AppImage and linuxdeploy-plugin-qt-x86_64.AppImage, see https://github.com/linuxdeploy .
-# The result only works on systems whose glibc is at least as new as the one on the build machine.
+# The result only works on systems whose glibc is at least as new as the one on the build machine, so build on something old.
+# Libraries in non-standard locations are found via LD_LIBRARY_PATH.
 
 set -eu
 
 if [ $# -ne 3 ]; then
-    sed -n '2,9s/^# \?//p' "$0" >&2
+    sed -n '2,10s/^# \?//p' "$0" >&2
     exit 1
 fi
 
@@ -40,7 +41,8 @@ for plugin in "$APPDIR"/usr/bin/trojita_plugin_*.so; do
     [ -e "$plugin" ] && EXTRA_ARGS+=(--deploy-deps-only "$plugin")
 done
 for speller in hunspell aspell; do
-    plugin=$QT_PLUGINS/kf6/sonnet/sonnet_$speller.so
+    # KF6_PLUGINS can point to a Sonnet which is not installed along with Qt
+    plugin=${KF6_PLUGINS:-$QT_PLUGINS/kf6}/sonnet/sonnet_$speller.so
     if [ -e "$plugin" ]; then
         install -D -t "$APPDIR/usr/plugins/kf6/sonnet" "$plugin"
         EXTRA_ARGS+=(--deploy-deps-only "$APPDIR/usr/plugins/kf6/sonnet")
@@ -50,8 +52,13 @@ for lib in libssl.so.3 libcrypto.so.3; do
     path=$(ldconfig -p | awk -v lib=$lib '$1 == lib { print $NF; exit }')
     [ -n "$path" ] && EXTRA_ARGS+=(--library "$path")
 done
-if [ -e "$QT_PLUGINS/platforms/libqwayland.so" ]; then
-    export EXTRA_PLATFORM_PLUGINS="libqwayland.so"
+# linuxdeploy relies on this one being available everywhere, but that one might be too old for our GpgME
+path=$(ldd "$APPDIR/usr/bin/trojita" | awk '$1 == "libgpg-error.so.0" { print $3 }')
+[ -n "$path" ] && EXTRA_ARGS+=(--library "$path")
+# Their names differ among Qt versions
+EXTRA_PLATFORM_PLUGINS=$(cd "$QT_PLUGINS/platforms" && ls | grep '^libqwayland' | paste -sd ';')
+if [ -n "$EXTRA_PLATFORM_PLUGINS" ]; then
+    export EXTRA_PLATFORM_PLUGINS
     for dir in wayland-shell-integration wayland-decoration-client wayland-graphics-integration-client; do
         if [ -d "$QT_PLUGINS/$dir" ]; then
             mkdir -p "$APPDIR/usr/plugins"
