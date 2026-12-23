@@ -44,7 +44,6 @@ public:
     static QModelIndex cidToPart(const QModelIndex &rootIndex, const QByteArray &cid);
     QString translateToSupportedMimeType(const QString &originalMimeType) const;
     void registerMimeTypeTranslation(const QString &originalMimeType, const QString &translatedMimeType);
-    Q_INVOKABLE void wrapQmlWebViewRequest(QObject *request, QObject *reply);
 protected:
     virtual QNetworkReply *createRequest(Operation op, const QNetworkRequest &req, QIODevice *outgoingData=0);
 signals:

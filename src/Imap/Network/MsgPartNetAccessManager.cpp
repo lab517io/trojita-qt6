@@ -28,7 +28,6 @@
 #include "MsgPartNetworkReply.h"
 #include "Imap/Model/ItemRoles.h"
 #include "Imap/Model/MailboxTree.h"
-#include "QQuickNetworkReplyWrapper.h"
 
 namespace Imap
 {
@@ -44,7 +43,7 @@ MsgPartNetAccessManager::MsgPartNetAccessManager(QObject *parent):
     // (http://msdn.microsoft.com/en-us/library/ms775147(VS.85).aspx#_replace). As of May 2011, it is not listed in
     // the official list of assigned MIME types (http://www.iana.org/assignments/media-types/image/index.html), but generated
     // by MSIE nonetheless. Users of e-mail can see it for example in messages produced by webmails which do not check the
-    // client-provided MIME types. QWebView would (arguably correctly) refuse to display such a blob, but the damned users
+    // client-provided MIME types. Renderers could (arguably correctly) refuse to display such a blob, but the damned users
     // typically want to see their images (I certainly do), even though they are not standards-compliant. Hence we fix the
     // header here.
     registerMimeTypeTranslation(QStringLiteral("image/pjpeg"), QStringLiteral("image/jpeg"));
@@ -178,9 +177,9 @@ void MsgPartNetAccessManager::setExternalsEnabled(bool enabled)
 
 /** @short Look for registered translations of MIME types
 
-Certain renderers (the QWebView, most notably) are rather picky about the content they can render.
-For example, a C++ header file's MIME type inherits from text/plain, but QWebView would still treat
-it as a file to download. The image/pjpeg "type" is another example.
+Certain renderers are rather picky about the content they can render.
+For example, a C++ header file's MIME type inherits from text/plain, but it might still be treated
+as a file to download. The image/pjpeg "type" is another example.
 
 This MIME type translation apparently has to happen at the QNetworkReply layer, so it makes sense to
 track the registered translations within the QNAM subclass.
@@ -197,13 +196,5 @@ void MsgPartNetAccessManager::registerMimeTypeTranslation(const QString &origina
     m_mimeTypeFixups[originalMimeType] = translatedMimeType;
 }
 
-void MsgPartNetAccessManager::wrapQmlWebViewRequest(QObject *request, QObject *reply)
-{
-    QNetworkRequest qnr(request->property("url").toUrl());
-    QNetworkReply *qnreply = get(qnr);
-    new QQuickNetworkReplyWrapper(reply, qnreply);
 }
 }
-}
-
-
