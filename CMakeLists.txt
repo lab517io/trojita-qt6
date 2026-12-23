@@ -48,7 +48,6 @@ find_package(Qt5Core 5.15 REQUIRED)
 find_package(Qt5Gui REQUIRED)
 find_package(Qt5Network REQUIRED)
 find_package(Qt5Sql REQUIRED)
-find_package(Qt5WebKitWidgets REQUIRED)
 find_package(Qt5Widgets REQUIRED)
 find_package(Qt5LinguistTools)
 find_package(Qt5Svg REQUIRED)
@@ -362,6 +361,7 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/ProgressPopUp.cpp
     ${path_DesktopGui}/ProtocolLoggerWidget.cpp
     ${path_DesktopGui}/ReplaceCharValidator.cpp
+    ${path_DesktopGui}/SearchableView.cpp
     ${path_DesktopGui}/SettingsDialog.cpp
     ${path_DesktopGui}/SimplePartWidget.cpp
     ${path_DesktopGui}/Spinner.cpp
@@ -369,7 +369,6 @@ set(libDesktopGui_SOURCES
     ${path_DesktopGui}/TagListWidget.cpp
     ${path_DesktopGui}/TagWidget.cpp
     ${path_DesktopGui}/TaskProgressIndicator.cpp
-    ${path_DesktopGui}/UserAgentWebPage.cpp
     ${path_DesktopGui}/Util.cpp
     ${path_DesktopGui}/Window.cpp
     ${path_DesktopGui}/ShortcutHandler/ShortcutConfigDialog.cpp
@@ -691,12 +690,18 @@ endforeach()
 execute_process(COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_BINARY_DIR}/static_plugins.h.in ${CMAKE_CURRENT_BINARY_DIR}/static_plugins.h)
 
 if(WITH_DESKTOP)
+    # Rendering of HTML mails
+    include(TrojitaLiteHtml)
+    add_library(HtmlRenderer STATIC ${path_DesktopGui}/HtmlDocument.cpp)
+    set_property(TARGET HtmlRenderer APPEND PROPERTY COMPILE_DEFINITIONS QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
+    target_link_libraries(HtmlRenderer PUBLIC Qt5::Widgets PRIVATE qlitehtml litehtml)
+
     add_library(DesktopGui STATIC ${libDesktopGui_SOURCES})
     set_property(TARGET DesktopGui APPEND PROPERTY COMPILE_DEFINITIONS QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII)
     # The following is needed for the LineEdit widget within the .ui files.
     # The ${path_DesktopGui} is needed so that the generated ui_*.h file can find the headers of the custom widgets
     set_property(TARGET DesktopGui APPEND PROPERTY INCLUDE_DIRECTORIES ${path_DesktopGui})
-    target_link_libraries(DesktopGui Common UiUtils Composer Cryptography Imap IPC MSA Plugins Streams qwwsmtpclient Qt5::WebKitWidgets)
+    target_link_libraries(DesktopGui Common UiUtils Composer Cryptography Imap IPC MSA Plugins Streams qwwsmtpclient HtmlRenderer Qt5::Network Qt5::Svg Qt5::Widgets)
 
     # On Windows build a real Win32 GUI application without console window
     # On other platforms WIN32 flag is ignored
@@ -759,9 +764,12 @@ if(BUILD_TESTING)
     trojita_test(Composer Composer_Submission)
     trojita_test(Composer Composer_Existing)
     trojita_test(Composer Composer_responses)
-    target_link_libraries(test_Composer_responses Qt5::WebKitWidgets)
-    trojita_test(Composer Html_formatting)
-    target_link_libraries(test_Html_formatting Qt5::WebKitWidgets)
+    if(WITH_DESKTOP)
+        trojita_test(Composer Html_formatting)
+        target_link_libraries(test_Html_formatting HtmlRenderer)
+        trojita_test(Misc EmbeddedWebView)
+        target_link_libraries(test_EmbeddedWebView DesktopGui)
+    endif()
     trojita_test(Imap Imap_DisappearingMailboxes)
     trojita_test(Imap Imap_Idle)
     trojita_test(Imap Imap_LowLevelParser)

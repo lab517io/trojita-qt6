@@ -26,18 +26,14 @@
 
 
 #include "FindBar.h"
-#include <QAbstractScrollArea>
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
-#include <QScrollBar>
 #include <QToolButton>
-#include <QWebFrame>
-#include <QWebView>
 #include "LineEdit.h"
-#include "Gui/EmbeddedWebView.h"
+#include "Gui/SearchableView.h"
 #include "UiUtils/Color.h"
 #include "UiUtils/IconLoader.h"
 
@@ -48,7 +44,7 @@ FindBar::FindBar(QWidget *parent)
     , m_lineEdit(new LineEdit(this))
     , m_matchCase(new QCheckBox(tr("&Match case"), this))
     , m_highlightAll(new QCheckBox(tr("&Highlight all"), this)),
-      m_associatedWebView(nullptr)
+      m_associatedView(nullptr)
 {
     QHBoxLayout *layout = new QHBoxLayout;
 
@@ -136,9 +132,9 @@ bool FindBar::highlightAllState() const
     return m_highlightAll->isChecked();
 }
 
-void FindBar::resetAssociatedWebView()
+void FindBar::resetAssociatedView()
 {
-    m_associatedWebView = nullptr;
+    m_associatedView = nullptr;
     m_lineEdit->clear();
     QWidget::hide();
 }
@@ -147,11 +143,11 @@ void FindBar::setVisible(bool visible)
 {
     QWidget::setVisible(visible);
 
-    if (!m_associatedWebView)
+    if (!m_associatedView)
         return;
 
     if (visible) {
-        const QString selectedText = m_associatedWebView->page()->selectedText();
+        const QString selectedText = m_associatedView->selectedText();
         if (!hasFocus() && !selectedText.isEmpty()) {
             const QString previousText = m_lineEdit->text();
             m_lineEdit->setText(selectedText);
@@ -171,7 +167,7 @@ void FindBar::setVisible(bool visible)
         updateHighlight();
 
         // Clear the selection
-        m_associatedWebView->page()->findText(QString());
+        m_associatedView->findText(QString(), QTextDocument::FindFlags());
     }
 }
 
@@ -190,7 +186,7 @@ void FindBar::notifyMatch(bool match)
 
 void FindBar::findText(const QString &search)
 {
-    if (!m_associatedWebView)
+    if (!m_associatedView)
         return;
     _lastStringSearched = search;
     updateHighlight();
@@ -198,73 +194,20 @@ void FindBar::findText(const QString &search)
 }
 
 
+QTextDocument::FindFlags FindBar::findFlags() const
+{
+    return matchCase() ? QTextDocument::FindCaseSensitively : QTextDocument::FindFlags();
+}
+
 void FindBar::find(FindBar::FindDirection dir)
 {
-    Q_ASSERT(m_associatedWebView);
-
-    if (isHidden()) {
-        QPoint previous_position = m_associatedWebView->page()->currentFrame()->scrollPosition();
-        m_associatedWebView->page()->focusNextPrevChild(true);
-        m_associatedWebView->page()->currentFrame()->setScrollPosition(previous_position);
+    if (!m_associatedView || isHidden())
         return;
-    }
 
-    QWebPage::FindFlags options = QWebPage::FindWrapsAroundDocument;
+    auto options = findFlags();
     if (dir == Backward)
-        options |= QWebPage::FindBackward;
-    if (matchCase())
-        options |= QWebPage::FindCaseSensitively;
-
-    // HACK Because we're using the QWebView inside a QScrollArea container, the attempts
-    // to scroll the QWebView itself have no direct effect.
-    // Therefore we temporarily shrink the page viewport to the message viewport (ie. the size it
-    // can cover at max), then perform the search, store the scrollPosition, restore the page viewport
-    // and finally scroll the messageview to the gathered scrollPosition, mapped to the message (ie.
-    // usually offset by the mail header)
-
-    auto emb = qobject_cast<EmbeddedWebView *>(m_associatedWebView);
-
-    QAbstractScrollArea *container = emb ? static_cast<QAbstractScrollArea*>(emb->scrollParent()) : nullptr;
-    const QSize oldVpS = m_associatedWebView->page()->viewportSize();
-    const bool useResizeTrick = container ? !!container->verticalScrollBar() : false;
-    // first shrink the page viewport
-    if (useResizeTrick) {
-        m_associatedWebView->setUpdatesEnabled(false); // don't let the user see the flicker we might produce
-        QSize newVpS = oldVpS.boundedTo(container->size());
-        m_associatedWebView->page()->setViewportSize(newVpS);
-    }
-
-    // now perform the search (pot. in the shrinked viewport)
-    bool found = m_associatedWebView->page()->findText(_lastStringSearched, options);
-    notifyMatch(found);
-
-    // scroll and reset the page viewport if necessary
-    if (useResizeTrick) {
-        Q_ASSERT(container->verticalScrollBar());
-        // the page has now a usable scroll position ...
-        int scrollPosition = m_associatedWebView->page()->currentFrame()->scrollPosition().y();
-        // ... which needs to be extended by the pages offset (usually the header widget)
-        // NOTICE: QWidget::mapTo() fails as the viewport child position can be negative, so we run ourself
-        QWidget *runner = m_associatedWebView;
-        while (runner->parentWidget() != container->viewport()) {
-            scrollPosition += runner->y();
-            runner = runner->parentWidget();
-        }
-        // reset viewport to original size ...
-        m_associatedWebView->page()->setViewportSize(oldVpS);
-        // ... let the user see the change ...
-        m_associatedWebView->setUpdatesEnabled(true);
-
-        // ... and finally scroll to the desired position
-        if (found)
-            container->verticalScrollBar()->setValue(scrollPosition);
-    }
-
-    if (!found) {
-        QPoint previous_position = m_associatedWebView->page()->currentFrame()->scrollPosition();
-        m_associatedWebView->page()->focusNextPrevChild(true);
-        m_associatedWebView->page()->currentFrame()->setScrollPosition(previous_position);
-    }
+        options |= QTextDocument::FindBackward;
+    notifyMatch(m_associatedView->findText(_lastStringSearched, options));
 }
 
 void FindBar::findNext()
@@ -280,9 +223,11 @@ void FindBar::findPrevious()
 
 void FindBar::matchCaseUpdate()
 {
-    Q_ASSERT(m_associatedWebView);
+    if (!m_associatedView)
+        return;
 
-    m_associatedWebView->page()->findText(_lastStringSearched, QWebPage::FindBackward);
+    // start with the current match again
+    m_associatedView->findText(_lastStringSearched, QTextDocument::FindBackward);
     findNext();
     updateHighlight();
 }
@@ -290,35 +235,23 @@ void FindBar::matchCaseUpdate()
 
 void FindBar::updateHighlight()
 {
-    Q_ASSERT(m_associatedWebView);
+    if (!m_associatedView)
+        return;
 
-    QWebPage::FindFlags options = QWebPage::HighlightAllOccurrences;
-
-    m_associatedWebView->page()->findText(QString(), options); //Clear an existing highlight
-
-    if (!isHidden() && highlightAllState())
-    {
-        if (matchCase())
-            options |= QWebPage::FindCaseSensitively;
-        m_associatedWebView->page()->findText(_lastStringSearched, options);
-    }
+    m_associatedView->highlightText(!isHidden() && highlightAllState() ? _lastStringSearched : QString(), findFlags());
 }
 
-void FindBar::setAssociatedWebView(QWebView *webView)
+void FindBar::setAssociatedView(SearchableView *view)
 {
-    if (m_associatedWebView)
-        disconnect(m_associatedWebView, nullptr, this, nullptr);
+    if (m_associatedView)
+        disconnect(m_associatedView->searchedWidget(), nullptr, this, nullptr);
 
-    m_associatedWebView = webView;
+    m_associatedView = view;
 
-    if (m_associatedWebView) {
-        // highlighting is fancy, but terribly expensive - disable by default for fat messages
-        if (auto emb = qobject_cast<EmbeddedWebView*>(m_associatedWebView)) {
-            m_highlightAll->setChecked(!emb->staticWidth());
-        }
-        // Automatically hide this FindBar widget when the underlying webview goes away
-        connect(m_associatedWebView.data(), &QObject::destroyed,
-                this, &FindBar::resetAssociatedWebView);
+    if (m_associatedView) {
+        m_highlightAll->setChecked(m_associatedView->shouldHighlightByDefault());
+        // Automatically hide this FindBar widget when the underlying view goes away
+        connect(m_associatedView->searchedWidget(), &QObject::destroyed, this, &FindBar::resetAssociatedView);
     }
 }
 

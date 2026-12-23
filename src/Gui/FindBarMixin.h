@@ -24,20 +24,19 @@
 
 #include <QWidget>
 
-class QWebView;
-
 namespace Gui {
 
 class FindBar;
+class SearchableView;
 
-/** @short Common infrastructure for adding a FindBar to some widget which uses one/many QWebView instances */
+/** @short Common infrastructure for adding a FindBar to some widget which uses one/many SearchableView instances */
 class FindBarMixin
 {
 public:
     FindBarMixin(QWidget *parent);
 
 protected:
-    void searchRequestedBy(QWebView *webView);
+    void searchRequestedBy(SearchableView *view);
 
     FindBar *m_findBar;
 };

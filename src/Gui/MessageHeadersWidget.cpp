@@ -23,9 +23,10 @@
 #include "Gui/MessageHeadersWidget.h"
 #include <QAction>
 #include <QModelIndex>
+#include <QNetworkReply>
 #include <QVBoxLayout>
-#include <QWebView>
 #include "Gui/FindBar.h"
+#include "Gui/SearchableView.h"
 #include "Imap/Model/ItemRoles.h"
 #include "Imap/Model/MailboxTree.h"
 #include "Imap/Network/MsgPartNetAccessManager.h"
@@ -36,7 +37,7 @@ namespace Gui {
 MessageHeadersWidget::MessageHeadersWidget(QWidget *parent, const QModelIndex &messageIndex)
     : QWidget(parent)
     , FindBarMixin(this)
-    , m_widget(new QWebView(this))
+    , m_widget(new PlainTextView(this))
 
 {
     setWindowIcon(UiUtils::loadIcon(QStringLiteral("text-x-hex")));
@@ -49,8 +50,11 @@ MessageHeadersWidget::MessageHeadersWidget(QWidget *parent, const QModelIndex &m
 
     auto netAccess = new Imap::Network::MsgPartNetAccessManager(this);
     netAccess->setModelMessage(messageIndex);
-    m_widget->page()->setNetworkAccessManager(netAccess);
-    m_widget->setUrl(QUrl(QStringLiteral("trojita-imap://msg/HEADER")));
+    auto reply = netAccess->get(QNetworkRequest(QUrl(QStringLiteral("trojita-imap://msg/HEADER"))));
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        m_widget->setPlainText(reply->error() == QNetworkReply::NoError ? QString::fromUtf8(reply->readAll()) : reply->errorString());
+        reply->deleteLater();
+    });
 
     auto find = new QAction(UiUtils::loadIcon(QStringLiteral("edit-find")), tr("Search..."), this);
     find->setShortcut(tr("Ctrl+F"));

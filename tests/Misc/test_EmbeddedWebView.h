@@ -1,4 +1,4 @@
-/* Copyright (C) 2006 - 2014 Jan Kundrát <jkt@flaska.net>
+/* Copyright (C) 2026 Dmytro Bogovych
 
    This file is part of the Trojita Qt IMAP e-mail client,
    http://trojita.flaska.net/
@@ -19,25 +19,35 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-#ifndef GUI_USERAGENT_WEBPAGE_H
-#define GUI_USERAGENT_WEBPAGE_H
 
-#include <QWebPage>
+#ifndef TEST_EMBEDDEDWEBVIEW
+#define TEST_EMBEDDEDWEBVIEW
 
-namespace Gui
-{
+#include <QTest>
 
-
-/** @short QWebPage which sends proper User-Agent headers */
-class UserAgentWebPage: public QWebPage
+/** @short Test the widget for rendering of HTML mails */
+class EmbeddedWebViewTest : public QObject
 {
     Q_OBJECT
-public:
-    explicit UserAgentWebPage(QWidget *parent);
-protected:
-    virtual QString userAgentForUrl(const QUrl &url) const;
+private slots:
+    void testResourcesGoThroughQnam();
+    void testNoRequestsForUnsupportedElements();
+    void testLateImage();
+    void testLateStylesheet();
+    void testFailedRequests();
+    void testDeletionWhileLoading();
+    void testCharsets();
+    void testCharsets_data();
+    void testTextExtraction();
+    void testTextExtraction_data();
+    void testSearching();
+    void testSelectionByMouse();
+    void testLinks();
+    void testLinks_data();
+    void testHostileInput();
+    void testHostileInput_data();
+    void testNestedTables();
+    void testMediaQueriesKeepAttributes();
 };
 
-}
-
-#endif // GUI_USERAGENT_WEBPAGE_H
+#endif

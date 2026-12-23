@@ -133,7 +133,7 @@ QString firstNLines(const QString &input, int numLines, const int charsPerLine)
 /** @short Helper for closing blockquotes and adding the interactive control elements at the right places */
 void closeQuotesUpTo(QStringList &markup, QStack<QPair<int, int> > &controlStack, int &quoteLevel, const int finalQuoteLevel)
 {
-    static QString closingLabel(QStringLiteral("<label for=\"q%1\"></label>"));
+    static QString closingLabel(QStringLiteral("<a class=\"toggle\" href=\"trojita-quote:%1\"></a>"));
     static QLatin1String closeSingleQuote("</blockquote>");
     static QLatin1String closeQuoteBlock("</span></span>");
 
@@ -175,7 +175,13 @@ static QString lineWithoutTrailingCr(const QString &line)
     return line.endsWith(QLatin1Char('\r')) ? line.left(line.size() - 1) : line;
 }
 
-QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed)
+/** @short The links for expanding and collapsing the quotes look like "trojita-quote:<number>" */
+QString quoteToggleScheme()
+{
+    return QStringLiteral("trojita-quote");
+}
+
+QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed, const QSet<int> &toggledQuotes)
 {
     QRegularExpression quotemarks;
     switch (flowed) {
@@ -396,7 +402,7 @@ QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed)
                                 omittedPrefix += QLatin1String("<blockquote>");
                                 omittedSuffix += QLatin1String("</blockquote>");
                             }
-                            omittedStuff += QStringLiteral(" </span><label for=\"q%1\">...</label>").arg(interactiveControlsId);
+                            omittedStuff += QStringLiteral(" </span><a class=\"toggle\" href=\"trojita-quote:%1\">...</a>").arg(interactiveControlsId);
 
                             // Now produce the proper quotation for the preview itself
                             for (int i = quoteLevel; i < runner->depth; ++i) {
@@ -464,8 +470,7 @@ QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed)
                         && currentLevelCharCount <= charsPerLineEquivalent * previewLines
                         && currentLevelLineCount <= previewLines) {
                     // special case: the quote is very short, no point in making it collapsible
-                    line += QStringLiteral("<span class=\"level\"><input type=\"checkbox\" id=\"q%1\"/>").arg(interactiveControlsId)
-                            + QLatin1String("<span class=\"shortquote\"><blockquote>") + quotemarks
+                    line += QLatin1String("<span class=\"level\"><span class=\"shortquote\"><blockquote>") + quotemarks
                             + helperHtmlifySingleLine(it->text).replace(QLatin1String("\n"), QLatin1String("\n") + quotemarks);
                 } else {
                     bool collapsed = nothingButQuotesAndSpaceTillSignature
@@ -473,12 +478,13 @@ QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed)
                             || currentLevelCharCount >= charsPerLineEquivalent * forceCollapseAfterLines
                             || currentLevelLineCount >= forceCollapseAfterLines;
 
-                    line += QStringLiteral("<span class=\"level\"><input type=\"checkbox\" id=\"q%1\" %2/>")
-                            .arg(QString::number(interactiveControlsId),
-                                 collapsed ? QStringLiteral("checked=\"checked\"") : QString())
+                    if (toggledQuotes.contains(interactiveControlsId))
+                        collapsed = !collapsed;
+
+                    line += (collapsed ? QLatin1String("<span class=\"level collapsed\">") : QLatin1String("<span class=\"level\">"))
                             + QLatin1String("<span class=\"short\"><blockquote>")
                               + preview
-                              + QStringLiteral(" <label for=\"q%1\">...</label>").arg(interactiveControlsId)
+                              + QStringLiteral(" <a class=\"toggle\" href=\"trojita-quote:%1\">...</a>").arg(interactiveControlsId)
                               + QLatin1String("</blockquote></span>")
                             + QLatin1String("<span class=\"full\"><blockquote>");
                     if (quoteLevel == it->depth) {
@@ -523,37 +529,42 @@ QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed)
 }
 
 QString htmlizedTextPart(const QModelIndex &partIndex, const QFontInfo &font, const QColor &backgroundColor, const QColor &textColor,
-                         const QColor &linkColor, const QColor &visitedLinkColor)
+                         const QColor &linkColor, const QColor &visitedLinkColor, const QSet<int> &toggledQuotes)
+{
+    return htmlizedText(partIndex.data(Imap::Mailbox::RolePartUnicodeText).toString(), flowedFormatForPart(partIndex), font,
+                        backgroundColor, textColor, linkColor, visitedLinkColor, toggledQuotes);
+}
+
+/** @short Produce a complete HTML document from a plaintext message */
+QString htmlizedText(const QString &text, const FlowedFormat flowed, const QFontInfo &font, const QColor &backgroundColor,
+                     const QColor &textColor, const QColor &linkColor, const QColor &visitedLinkColor, const QSet<int> &toggledQuotes)
 {
     static const QString defaultStyle = QString::fromUtf8(
         "pre{word-wrap: break-word; white-space: pre-wrap;}"
-        // The following line, sadly, produces a warning "QFont::setPixelSize: Pixel size <= 0 (0)".
-        // However, if it is not in place or if the font size is set higher, even to 0.1px, WebKit reserves space for the
-        // quotation characters and therefore a weird white area appears. Even width: 0px doesn't help, so it looks like
-        // we will have to live with this warning for the time being.
-        ".quotemarks{color:transparent;font-size:0px;}"
+        // These are only used when copying the text; HtmlDocument has a special case for them
+        ".quotemarks{display: none;}"
 
         // Cannot really use the :dir(rtl) selector for putting the quote indicator to the "correct" side.
         // It's CSS4 and it isn't supported yet.
-        "blockquote{font-size:90%; margin: 4pt 0 4pt 0; padding: 0 0 0 1em; border-left: 2px solid %1; unicode-bidi: -webkit-plaintext}"
+        "blockquote{font-size:90%; margin: 4pt 0 4pt 0; padding: 0 0 0 1em; border-left: 2px solid %1}"
 
         // Stop the font size from getting smaller after reaching two levels of quotes
         // (ie. starting on the third level, don't make the size any smaller than what it already is)
         "blockquote blockquote blockquote {font-size: 100%}"
-        ".signature{opacity: 0.6;}"
+        ".signature{color: %3;}"
 
-        // Dynamic quote collapsing via pure CSS, yay
-        "input {display: none}"
-        "input ~ span.full {display: block}"
-        "input ~ span.short {display: none}"
-        "input:checked ~ span.full {display: none}"
-        "input:checked ~ span.short {display: block}"
-        "label {border: 1px solid %2; border-radius: 5px; padding: 0px 4px 0px 4px; white-space: nowrap}"
+        // Quote collapsing; the state is stored in the class of the topmost element
+        ".level > .full {display: block}"
+        ".level > .short {display: none}"
+        ".level > .shortquote {display: block}"
+        ".collapsed > .full {display: none}"
+        ".collapsed > .short {display: block}"
+        "a.toggle {color: inherit; text-decoration: none; border: 1px solid %2; border-radius: 5px; padding: 0px 4px 0px 4px; white-space: nowrap}"
         // BLACK UP-POINTING SMALL TRIANGLE (U+25B4)
         // BLACK DOWN-POINTING SMALL TRIANGLE (U+25BE)
-        "span.full > blockquote > label:before {content: \"\u25b4\"}"
-        "span.short > blockquote > label:after {content: \" \u25be\"}"
-        "span.shortquote > blockquote > label {display: none}"
+        ".full > blockquote > a.toggle:before {content: \"\u25b4\"}"
+        ".short > blockquote > a.toggle:after {content: \" \u25be\"}"
+        ".shortquote > blockquote > a.toggle {display: none}"
     );
 
     QString fontSpecification(QStringLiteral("pre{"));
@@ -572,8 +583,8 @@ QString htmlizedTextPart(const QModelIndex &partIndex, const QFontInfo &font, co
     // build stylesheet and html header
     QColor tintForQuoteIndicator = backgroundColor;
     tintForQuoteIndicator.setAlpha(0x66);
-    QString stylesheet = defaultStyle.arg(linkColor.name(),
-                                                 tintColor(textColor, tintForQuoteIndicator).name());
+    QString stylesheet = defaultStyle.arg(linkColor.name(), tintColor(textColor, tintForQuoteIndicator).name(),
+                                          tintColor(textColor, tintForQuoteIndicator).name());
 
     QFile file(Common::writablePath(Common::LOCATION_DATA) + QLatin1String("message.css"));
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -582,18 +593,12 @@ QString htmlizedTextPart(const QModelIndex &partIndex, const QFontInfo &font, co
         file.close();
     }
 
-    // The dir="auto" is required for WebKit to treat all paragraphs as entities with possibly different text direction.
-    // The individual paragraphs unfortunately share the same text alignment, though, as per
-    // https://bugs.webkit.org/show_bug.cgi?id=71194 (fixed in Blink already).
     QString htmlHeader(QLatin1String("<html><head><style type=\"text/css\"><!--") + textColors + fontSpecification + stylesheet +
-                       QLatin1String("--></style></head><body><pre dir=\"auto\">"));
+                       QLatin1String("--></style></head><body><pre>"));
     static QString htmlFooter(QStringLiteral("\n</pre></body></html>"));
 
 
-    // We cannot rely on the QWebFrame's toPlainText because of https://bugs.kde.org/show_bug.cgi?id=321160
-    QString markup = plainTextToHtml(partIndex.data(Imap::Mailbox::RolePartUnicodeText).toString(), flowedFormatForPart(partIndex));
-
-    return htmlHeader + markup + htmlFooter;
+    return htmlHeader + plainTextToHtml(text, flowed, toggledQuotes) + htmlFooter;
 }
 
 FlowedFormat flowedFormatForPart(const QModelIndex &partIndex)

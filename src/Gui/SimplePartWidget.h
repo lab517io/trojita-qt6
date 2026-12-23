@@ -26,6 +26,7 @@
 #include <QAction>
 #include <QFile>
 #include <QPersistentModelIndex>
+#include <QSet>
 #include "EmbeddedWebView.h"
 #include "UiUtils/PlainTextFormatter.h"
 
@@ -67,12 +68,10 @@ public:
 private slots:
     void slotFileNameRequested(QString *fileName);
     void slotMarkupPlainText();
+    void toggleQuote(const QUrl &url);
     void slotDownloadPart();
     void slotDownloadMessage();
-    void slotDownloadImage(const QNetworkRequest &req);
-protected:
-signals:
-    void linkHovered(const QString &link, const QString &title, const QString &textContent);
+    void slotDownloadImage(const QUrl &url);
 private:
     QPersistentModelIndex m_partIndex;
     QAction *m_savePart;
@@ -81,6 +80,10 @@ private:
     QAction *m_copyMail;
     MessageView *m_messageView;
     Imap::Network::MsgPartNetAccessManager *m_netAccessManager;
+    /** @short Quoted blocks which the user has expanded or collapsed */
+    QSet<int> m_toggledQuotes;
+    /** @short Is the content our own HTML rendering of a plaintext part? */
+    bool m_isMarkedUp;
 
     SimplePartWidget(const SimplePartWidget &); // don't implement
     SimplePartWidget &operator=(const SimplePartWidget &); // don't implement

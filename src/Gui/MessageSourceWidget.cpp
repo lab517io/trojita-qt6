@@ -25,8 +25,8 @@
 #include <QAction>
 #include <QModelIndex>
 #include <QVBoxLayout>
-#include <QWebView>
 #include "Gui/FindBar.h"
+#include "Gui/SearchableView.h"
 #include "Gui/Spinner.h"
 #include "Imap/Model/FullMessageCombiner.h"
 #include "UiUtils/IconLoader.h"
@@ -39,11 +39,10 @@ MessageSourceWidget::MessageSourceWidget(QWidget *parent, const QModelIndex &mes
     , FindBarMixin(this)
     , m_combiner(nullptr)
     , m_loadingSpinner(nullptr)
-    , m_widget(new QWebView(this))
+    , m_widget(new PlainTextView(this))
 {
     setWindowIcon(UiUtils::loadIcon(QStringLiteral("text-x-hex")));
     Q_ASSERT(messageIndex.isValid());
-    m_widget->page()->setNetworkAccessManager(0);
 
     m_loadingSpinner = new Spinner(this);
     m_loadingSpinner->setText(tr("Fetching\nMessage"));
@@ -72,13 +71,18 @@ MessageSourceWidget::MessageSourceWidget(QWidget *parent, const QModelIndex &mes
 void MessageSourceWidget::slotCompleted()
 {
     m_loadingSpinner->stop();
-    m_widget->setContent(m_combiner->data(), QStringLiteral("text/plain"));
+    // Raw data might contain anything, and there's no single charset which applies to the whole message
+    const QByteArray data = m_combiner->data();
+    QString text = QString::fromUtf8(data);
+    if (text.contains(QChar(QChar::ReplacementCharacter)))
+        text = QString::fromLatin1(data);
+    m_widget->setPlainText(text);
 }
 
 void MessageSourceWidget::slotError(const QString &message)
 {
     m_loadingSpinner->stop();
-    m_widget->setContent(message.toUtf8(), QStringLiteral("text/plain; charset=utf-8"));
+    m_widget->setPlainText(message);
 }
 
 }

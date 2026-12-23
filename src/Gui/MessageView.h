@@ -38,7 +38,6 @@ class QSettings;
 class QStackedLayout;
 class QTimer;
 class QUrl;
-class QWebView;
 
 namespace Cryptography {
 class MessageModel;
@@ -109,7 +108,7 @@ private slots:
     void newLabelAction(const QString &tag);
     void deleteLabelAction(const QString &tag);
     void partContextMenuRequested(const QPoint &point);
-    void partLinkHovered(const QString &link, const QString &title, const QString &textContent);
+    void partLinkHovered(const QString &link);
     void triggerSearchDialogBy(EmbeddedWebView *w);
     void onWebViewLoadStarted();
     void onWebViewLoadFinished();
@@ -129,7 +128,7 @@ private:
     void clearWaitingConns();
 
     QStackedLayout *m_stack;
-    QWebView *m_homePage;
+    EmbeddedWebView *m_homePage;
 
     QWidget *m_messageWidget;
     QBoxLayout *m_msgLayout;
@@ -149,7 +148,7 @@ private:
     Spinner *m_loadingSpinner;
     QSettings *m_settings;
     Plugins::PluginManager *m_pluginManager;
-    QSet<QWebView*> m_loadingItems;
+    QSet<QObject *> m_loadingItems;
 
     std::vector<QMetaObject::Connection> m_waitingMessageConns;
 

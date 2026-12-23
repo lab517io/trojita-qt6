@@ -30,15 +30,15 @@ FindBarMixin::FindBarMixin(QWidget *parent)
 {
 }
 
-void FindBarMixin::searchRequestedBy(QWebView *webView)
+void FindBarMixin::searchRequestedBy(SearchableView *view)
 {
-    if (m_findBar->isVisible() || !webView) {
-        // NOTICE: hide must go before resetting the AssociatedWebView
-        // since it clears search results in the AssociatedWebView (otherise hightlights would stay)
+    if (m_findBar->isVisible() || !view) {
+        // NOTICE: hide must go before resetting the associated view
+        // since it clears search results in the associated view (otherise hightlights would stay)
         m_findBar->hide();
-        m_findBar->setAssociatedWebView(nullptr);
+        m_findBar->setAssociatedView(nullptr);
     } else {
-        m_findBar->setAssociatedWebView(webView);
+        m_findBar->setAssociatedView(view);
         m_findBar->show();
     }
 }

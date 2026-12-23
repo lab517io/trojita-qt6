@@ -26,8 +26,6 @@
 #include <QTest>
 #include "UiUtils/PlainTextFormatter.h"
 
-class QWebView;
-
 /** @short Tests for HTML prettification of plaintext content */
 class HtmlFormattingTest : public QObject
 {
@@ -55,9 +53,9 @@ private slots:
     void testSignatures_data();
 };
 
-class WebRenderingTester: public QObject
+/** @short Check what the user can see and copy after our HTML gets rendered */
+class RenderingTester
 {
-    Q_OBJECT
 public:
 
     typedef enum {
@@ -65,16 +63,8 @@ public:
         RenderExpandEverythingCollapsed
     } CollapsingFlags;
 
-    WebRenderingTester();
-    virtual ~WebRenderingTester();
     QString asPlainText(const QString &input, const UiUtils::FlowedFormat format,
                         const CollapsingFlags collapsing=RenderDefaultCollapsing);
-public slots:
-    void doDelayedLoad();
-private:
-    QWebView *m_web;
-    QEventLoop *m_loop;
-    QString sourceData;
 };
 
 #endif

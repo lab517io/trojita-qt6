@@ -19,13 +19,13 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include <QActionGroup>
 #include <QApplication>
 #include <QClipboard>
 #include <QFileDialog>
 #include <QFontDatabase>
 #include <QMenu>
 #include <QNetworkReply>
-#include <QWebFrame>
 #include <QWheelEvent>
 
 #include "SimplePartWidget.h"
@@ -48,13 +48,13 @@ namespace Gui
 
 SimplePartWidget::SimplePartWidget(QWidget *parent, Imap::Network::MsgPartNetAccessManager *manager,
                                    const QModelIndex &partIndex, MessageView *messageView):
-    EmbeddedWebView(parent, manager, messageView->profileSettings()), m_partIndex(partIndex), m_messageView(messageView), m_netAccessManager(manager)
+    EmbeddedWebView(parent, manager, messageView->profileSettings()), m_partIndex(partIndex), m_messageView(messageView), m_netAccessManager(manager), m_isMarkedUp(false)
 {
     Q_ASSERT(partIndex.isValid());
 
     if (m_messageView) {
-        connect(this, &QWebView::loadStarted, m_messageView, &MessageView::onWebViewLoadStarted);
-        connect(this, &QWebView::loadFinished, m_messageView, &MessageView::onWebViewLoadFinished);
+        connect(this, &EmbeddedWebView::loadStarted, m_messageView, &MessageView::onWebViewLoadStarted);
+        connect(this, &EmbeddedWebView::loadFinished, m_messageView, &MessageView::onWebViewLoadFinished);
     }
 
     QUrl url;
@@ -63,15 +63,14 @@ SimplePartWidget::SimplePartWidget(QWidget *parent, Imap::Network::MsgPartNetAcc
     url.setPath(partIndex.data(Imap::Mailbox::RolePartPathToPart).toString());
     if (partIndex.data(Imap::Mailbox::RolePartMimeType).toString() == QLatin1String("text/plain")) {
         if (partIndex.data(Imap::Mailbox::RolePartOctets).toULongLong() < 100 * 1024) {
-            connect(this, &QWebView::loadFinished, this, &SimplePartWidget::slotMarkupPlainText);
+            connect(this, &EmbeddedWebView::loadFinished, this, &SimplePartWidget::slotMarkupPlainText);
         } else {
             QFont font(QFontDatabase::systemFont(QFontDatabase::FixedFont));
             setStaticWidth(QFontMetrics(font).maxWidth()*90);
             addCustomStylesheet(QStringLiteral("pre{word-wrap:normal !important;white-space:pre !important;}"));
-            QWebSettings *s = settings();
-            s->setFontFamily(QWebSettings::StandardFont, font.family());
         }
     }
+    connect(this, &EmbeddedWebView::internalLinkClicked, this, &SimplePartWidget::toggleQuote);
     load(url);
 
     m_savePart = new QAction(UiUtils::loadIcon(QStringLiteral("document-save")), tr("Save this message part..."), this);
@@ -97,11 +96,7 @@ SimplePartWidget::SimplePartWidget(QWidget *parent, Imap::Network::MsgPartNetAcc
     // displaying message source or message headers. Let's silence the QObject::connect warning.
     if (m_messageView) {
         connect(this, &QWidget::customContextMenuRequested, m_messageView, &MessageView::partContextMenuRequested);
-        // The targets expect the sender() of the signal to be a SimplePartWidget, not a QWebPage,
-        // which means we have to do this indirection
-        connect(page(), &QWebPage::linkHovered, this, &SimplePartWidget::linkHovered);
         connect(this, &SimplePartWidget::linkHovered, m_messageView, &MessageView::partLinkHovered);
-        connect(page(), &QWebPage::downloadRequested, this, &SimplePartWidget::slotDownloadImage);
 
         installEventFilter(m_messageView);
     }
@@ -109,19 +104,33 @@ SimplePartWidget::SimplePartWidget(QWidget *parent, Imap::Network::MsgPartNetAcc
 
 void SimplePartWidget::slotMarkupPlainText()
 {
-    // NOTICE "single shot", we get a recursion otherwise!
-    disconnect(this, &QWebView::loadFinished, this, &SimplePartWidget::slotMarkupPlainText);
-
     // If there's no data, don't try to "fix it up"
     if (!m_partIndex.isValid() || !m_partIndex.data(Imap::Mailbox::RoleIsFetched).toBool())
         return;
 
+    m_isMarkedUp = true;
     QPalette palette = QApplication::palette();
 
     // and finally set the marked up page.
-    page()->mainFrame()->setHtml(UiUtils::htmlizedTextPart(m_partIndex, QFontDatabase::systemFont(QFontDatabase::FixedFont),
-                                                           palette.base().color(), palette.text().color(),
-                                                           palette.link().color(), palette.linkVisited().color()));
+    setHtml(UiUtils::htmlizedTextPart(m_partIndex, QFontDatabase::systemFont(QFontDatabase::FixedFont),
+                                      palette.base().color(), palette.text().color(),
+                                      palette.link().color(), palette.linkVisited().color(), m_toggledQuotes));
+}
+
+/** @short Show or hide one block of the quoted text */
+void SimplePartWidget::toggleQuote(const QUrl &url)
+{
+    // These links are only meaningful in stuff which we have produced
+    if (!m_isMarkedUp || url.scheme() != UiUtils::quoteToggleScheme())
+        return;
+
+    bool ok;
+    const int id = url.path().toInt(&ok);
+    if (!ok)
+        return;
+    if (!m_toggledQuotes.remove(id))
+        m_toggledQuotes.insert(id);
+    slotMarkupPlainText();
 }
 
 void SimplePartWidget::slotFileNameRequested(QString *fileName)
@@ -136,7 +145,7 @@ QString SimplePartWidget::quoteMe() const
 {
     QString selection = selectedText();
     if (selection.isEmpty())
-        return page()->mainFrame()->toPlainText();
+        return plainText();
     else
         return selection;
 }
@@ -151,19 +160,16 @@ const auto zoomConstant = 1.1;
 void SimplePartWidget::zoomIn()
 {
     setZoomFactor(zoomFactor() * zoomConstant);
-    constrainSize();
 }
 
 void SimplePartWidget::zoomOut()
 {
     setZoomFactor(zoomFactor() / zoomConstant);
-    constrainSize();
 }
 
 void SimplePartWidget::zoomOriginal()
 {
     setZoomFactor(1);
-    constrainSize();
 }
 
 bool SimplePartWidget::searchDialogRequested()
@@ -175,31 +181,37 @@ bool SimplePartWidget::searchDialogRequested()
 void SimplePartWidget::buildContextMenu(const QPoint &point, QMenu &menu) const
 {
     menu.addAction(m_findAction);
-    auto a = pageAction(QWebPage::Copy);
+    auto a = m_copyAction;
     a->setIcon(UiUtils::loadIcon(QStringLiteral("edit-copy")));
+    a->setEnabled(!selectedText().isEmpty());
     menu.addAction(a);
-    a = pageAction(QWebPage::SelectAll);
+    a = m_selectAllAction;
     a->setIcon(UiUtils::loadIcon(QStringLiteral("edit-select-all")));
     menu.addAction(a);
-    auto linkUrl = page()->mainFrame()->hitTestContent(point).linkUrl();
-    if (!linkUrl.isEmpty()) {
+    auto linkUrl = linkAt(point);
+    if (!linkUrl.isEmpty() && linkUrl.scheme() != UiUtils::quoteToggleScheme()) {
         menu.addSeparator();
         auto oneMail = Composer::extractOneMailAddress(linkUrl);
         if (!oneMail.isEmpty()) {
             a = m_copyMail;
             a->setData(oneMail);
         } else {
-            a = pageAction(QWebPage::CopyLinkToClipboard);
-            a->setIcon(UiUtils::loadIcon(QStringLiteral("edit-copy")));
+            a = new QAction(UiUtils::loadIcon(QStringLiteral("edit-copy")), tr("Copy Link"), &menu);
+            connect(a, &QAction::triggered, this, [linkUrl]() {
+                QGuiApplication::clipboard()->setText(linkUrl.toString());
+            });
         }
         menu.addAction(a);
     }
     menu.addSeparator();
     menu.addAction(m_savePart);
     menu.addAction(m_saveMessage);
-    if (!page()->mainFrame()->hitTestContent(point).imageUrl().isEmpty()) {
-        a = pageAction(QWebPage::DownloadImageToDisk);
-        a->setIcon(UiUtils::loadIcon(QStringLiteral("download")));
+    const QUrl imageUrl = imageAt(point);
+    if (!imageUrl.isEmpty()) {
+        a = new QAction(UiUtils::loadIcon(QStringLiteral("download")), tr("Save Image"), &menu);
+        connect(a, &QAction::triggered, this, [this, imageUrl]() {
+            const_cast<SimplePartWidget *>(this)->slotDownloadImage(imageUrl);
+        });
         menu.addAction(a);
     }
     menu.addSeparator();
@@ -257,9 +269,9 @@ void SimplePartWidget::slotDownloadMessage()
     manager->downloadMessage();
 }
 
-void SimplePartWidget::slotDownloadImage(const QNetworkRequest &req)
+void SimplePartWidget::slotDownloadImage(const QUrl &url)
 {
-    Imap::Network::FileDownloadManager *manager = new Imap::Network::FileDownloadManager(this, m_netAccessManager, req.url(), m_partIndex.parent());
+    Imap::Network::FileDownloadManager *manager = new Imap::Network::FileDownloadManager(this, m_netAccessManager, url, m_partIndex.parent());
     connect(manager, &Imap::Network::FileDownloadManager::fileNameRequested, this, &SimplePartWidget::slotFileNameRequested);
     connect(manager, &Imap::Network::FileDownloadManager::transferError, m_messageView, &MessageView::transferError);
     connect(manager, &Imap::Network::FileDownloadManager::transferError, manager, &QObject::deleteLater);

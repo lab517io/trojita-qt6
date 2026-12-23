@@ -28,15 +28,16 @@
 #ifndef GUI_FINDBAR_H
 #define GUI_FINDBAR_H
 
-#include <QPointer>
+#include <QTextDocument>
 #include <QWidget>
 
 class QCheckBox;
 class QLineEdit;
 class QString;
-class QWebView;
 
 namespace Gui {
+
+class SearchableView;
 
 class FindBar : public QWidget
 {
@@ -51,7 +52,7 @@ public:
     bool highlightAllState() const;
 
     void setVisible(bool visible);
-    void setAssociatedWebView(QWebView *webView);
+    void setAssociatedView(SearchableView *view);
 
 protected:
     void keyPressEvent(QKeyEvent *event);
@@ -62,13 +63,14 @@ private slots:
     void findNext();
     void findPrevious();
     void updateHighlight();
-    void resetAssociatedWebView();
+    void resetAssociatedView();
 
 signals:
     void searchString(const QString &);
 
 private:
     void find(FindDirection dir);
+    QTextDocument::FindFlags findFlags() const;
 
 private:
     QLineEdit *m_lineEdit;
@@ -76,7 +78,7 @@ private:
     QCheckBox *m_highlightAll;
 
     QString _lastStringSearched;
-    QPointer<QWebView> m_associatedWebView;
+    SearchableView *m_associatedView;
 };
 
 }

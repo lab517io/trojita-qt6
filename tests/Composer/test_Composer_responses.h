@@ -26,7 +26,6 @@
 #include <QTest>
 #include "UiUtils/PlainTextFormatter.h"
 
-class QWebView;
 
 /** @short Test sanity of data produced when responding to e-mail */
 class ComposerResponsesTest : public QObject

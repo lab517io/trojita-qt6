@@ -24,6 +24,7 @@
 #include <QTest>
 #include <QNetworkRequest>
 #include <QNetworkReply>
+#include <memory>
 
 #include "data.h"
 #include "test_Imap_MsgPartNetAccessManager.h"
@@ -237,5 +238,49 @@ void ImapMsgPartNetAccessManagerTest::testFetchResultOfflineSingle()
     QCOMPARE(res->error(), QNetworkReply::ContentNotFoundError);
 }
 
+
+/** @short Without an explicit consent, nothing but the current message can be accessed */
+void ImapMsgPartNetAccessManagerTest::testExternalPolicy()
+{
+    QFETCH(QString, url);
+    QFETCH(bool, isExternal);
+    QFETCH(bool, isAllowedWithExternals);
+
+    const QByteArray bodystructure = "\"text\" \"html\" () \"%1\" NIL NIL 5 1 NIL NIL NIL NIL";
+    cServer("* 1 FETCH (UID 1 BODYSTRUCTURE (" + QByteArray(bodystructure).replace("%1", "<first@example.org>") + "))\r\n"
+            "* 2 FETCH (UID 2 BODYSTRUCTURE (" + QByteArray(bodystructure).replace("%1", "<second@example.org>") + "))\r\n"
+            + t.last("OK fetched\r\n"));
+    netAccessManager->setModelMessage(msg1);
+
+    QSignalSpy externalSpy(netAccessManager, &Imap::Network::MsgPartNetAccessManager::requestingExternal);
+    std::unique_ptr<QNetworkReply> reply(netAccessManager->get(QNetworkRequest(QUrl(url))));
+    QVERIFY(qobject_cast<Imap::Network::ForbiddenReply *>(reply.get()));
+    QCOMPARE(externalSpy.size(), isExternal ? 1 : 0);
+
+    if (!isAllowedWithExternals) {
+        netAccessManager->setExternalsEnabled(true);
+        reply.reset(netAccessManager->get(QNetworkRequest(QUrl(url))));
+        QVERIFY(qobject_cast<Imap::Network::ForbiddenReply *>(reply.get()));
+    }
+    cEmpty();
+    QVERIFY(errorSpy->isEmpty());
+}
+
+void ImapMsgPartNetAccessManagerTest::testExternalPolicy_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::addColumn<bool>("isExternal");
+    QTest::addColumn<bool>("isAllowedWithExternals");
+    QTest::newRow("http") << "http://example.org/x.png" << true << true;
+    QTest::newRow("https") << "https://example.org/x.png" << true << true;
+    QTest::newRow("ftp") << "ftp://example.org/x.png" << false << false;
+    QTest::newRow("file") << "file:///etc/passwd" << false << false;
+    QTest::newRow("qrc") << "qrc:///icons/trojita.png" << false << false;
+    QTest::newRow("unknown") << "foo://bar" << false << false;
+    QTest::newRow("no-scheme") << "bar.png" << false << false;
+    QTest::newRow("imap-another-host") << "trojita-imap://example/0" << false << false;
+    QTest::newRow("imap-another-message") << "trojita-imap://msg/../1/0" << false << false;
+    QTest::newRow("cid-another-message") << "cid:second@example.org" << false << false;
+}
 
 QTEST_GUILESS_MAIN( ImapMsgPartNetAccessManagerTest )

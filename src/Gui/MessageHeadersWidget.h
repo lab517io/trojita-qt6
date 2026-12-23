@@ -27,11 +27,10 @@
 #include "Gui/FindBarMixin.h"
 
 class QModelIndex;
-class QWebView;
 
 namespace Gui {
 
-class SimplePartWidget;
+class PlainTextView;
 
 class MessageHeadersWidget : public QWidget, private FindBarMixin
 {
@@ -40,7 +39,7 @@ public:
     MessageHeadersWidget(QWidget *parent, const QModelIndex& messageIndex);
 
 private:
-    QWebView *m_widget;
+    PlainTextView *m_widget;
 };
 
 }

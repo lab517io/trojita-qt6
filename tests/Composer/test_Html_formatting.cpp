@@ -21,22 +21,16 @@
 */
 
 #include <QtTest>
-#include <QAction>
 #include <QTextDocument>
-#include <QWebFrame>
-#include <QWebView>
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QImage>
 #include "test_Html_formatting.h"
 #include "Composer/Recipients.h"
 #include "Composer/ReplaceSignature.h"
 #include "Composer/SenderIdentitiesModel.h"
 #include "Composer/SubjectMangling.h"
-
-#if defined(__has_feature)
-#  if  __has_feature(address_sanitizer)
-#    define SKIP_WEBKIT_TESTS
-#  endif
-#endif
-
+#include "Gui/HtmlDocument.h"
 
 Q_DECLARE_METATYPE(QList<QUrl>)
 
@@ -45,6 +39,14 @@ static QString visualizeWhitespace(QString s)
     return s.replace(QLatin1Char(' '),
                      // U+00B7, a middle dot
                      QChar(0x00b7));
+}
+
+/** @short Empty lines at the end of a message are never a part of the text to be copied */
+static QString withoutTrailingNewlines(QString s)
+{
+    while (s.endsWith(QLatin1Char('\n')))
+        s.chop(1);
+    return s;
 }
 
 /** @short Test that conversion of plaintext mail to HTML works reasonably well */
@@ -100,15 +102,15 @@ void HtmlFormattingTest::testPlainTextFormattingFlowed_data()
                        "Ok, checked ::normalizedFlags() - indeed *everything* is implicitly shared =)")
             << QStringLiteral("Patch Set 2: Code-Review+2\n"
                        "\n"
-                       "<span class=\"level\"><input type=\"checkbox\" id=\"q1\"/><span class=\"shortquote\"><blockquote><span class=\"quotemarks\">&gt; </span>There is no limit on the number of flags which could be present for\n"
-                       "<label for=\"q1\"></label></blockquote></span></span>&gt; a message\n"
+                       "<span class=\"level\"><span class=\"shortquote\"><blockquote><span class=\"quotemarks\">&gt; </span>There is no limit on the number of flags which could be present for\n"
+                       "<a class=\"toggle\" href=\"trojita-quote:1\"></a></blockquote></span></span>&gt; a message\n"
                        "\n"
                        "Ok, checked ::normalizedFlags() - indeed <b><span class=\"markup\">*</span>everything<span class=\"markup\">*</span></b> is implicitly shared =)")
             << QStringLiteral("Patch Set 2: Code-Review+2\n"
                        "\n"
-                       "<span class=\"level\"><input type=\"checkbox\" id=\"q1\"/><span class=\"shortquote\"><blockquote><span class=\"quotemarks\">&gt; </span>There is no limit on the number of flags which could be present for\n"
+                       "<span class=\"level\"><span class=\"shortquote\"><blockquote><span class=\"quotemarks\">&gt; </span>There is no limit on the number of flags which could be present for\n"
                        "<span class=\"quotemarks\">&gt; </span>a message\n"
-                       "<label for=\"q1\"></label></blockquote></span></span>\n"
+                       "<a class=\"toggle\" href=\"trojita-quote:1\"></a></blockquote></span></span>\n"
                        "Ok, checked ::normalizedFlags() - indeed <b><span class=\"markup\">*</span>everything<span class=\"markup\">*</span></b> is implicitly shared =)");
 }
 
@@ -232,53 +234,18 @@ void HtmlFormattingTest::testPlainTextFormattingViaHtml_data()
                               "<span class=\"markup\">*</span></b><span class=\"markup\">/</span></i>");
 }
 
-WebRenderingTester::WebRenderingTester()
+QString RenderingTester::asPlainText(const QString &input, const UiUtils::FlowedFormat format, const CollapsingFlags collapsing)
 {
-    m_web = new QWebView(0);
-    m_loop = new QEventLoop(this);
-    connect(m_web, &QWebView::loadFinished, m_loop, &QEventLoop::quit);
-}
-
-WebRenderingTester::~WebRenderingTester()
-{
-    delete m_web;
-}
-
-QString WebRenderingTester::asPlainText(const QString &input, const UiUtils::FlowedFormat format,
-                                        const CollapsingFlags collapsing)
-{
-    // FIXME: bad pasted thing!
-    static const QString stylesheet = QStringLiteral(
-        "pre{word-wrap: break-word; white-space: pre-wrap;}"
-        ".quotemarks{color:transparent;font-size:0px;}"
-        "blockquote{font-size:90%; margin: 4pt 0 4pt 0; padding: 0 0 0 1em; border-left: 2px solid blue;}"
-        "blockquote blockquote blockquote {font-size: 100%}"
-        ".signature{opacity: 0.6;}"
-        "input {display: none}"
-        "input ~ span.full {display: block}"
-        "input ~ span.short {display: none}"
-        "input:checked ~ span.full {display: none}"
-        "input:checked ~ span.short {display: block}"
-        "label {border: 1px solid #333333; border-radius: 5px; padding: 0px 4px 0px 4px; margin-left: 8px; white-space: nowrap}"
-        "span.full > blockquote > label:before {content: \"\u25b4\"}"
-        "span.short > blockquote > label:after {content: \" \u25be\"}"
-        "span.shortquote > blockquote > label {display: none}"
-    );
-    static const QString htmlHeader(QStringLiteral("<html><head><style type=\"text/css\"><!--") + stylesheet + QLatin1String("--></style></head><body><pre>"));
-    static const QString htmlFooter(QStringLiteral("\n</pre></body></html>"));
-
-    sourceData = htmlHeader + UiUtils::plainTextToHtml(input, format) + htmlFooter;
+    QString html = UiUtils::htmlizedText(input, format, QFontInfo(QFontDatabase::systemFont(QFontDatabase::FixedFont)),
+                                         Qt::white, Qt::black, Qt::blue, Qt::blue);
     if (collapsing == RenderExpandEverythingCollapsed)
-        sourceData = sourceData.replace(QStringLiteral(" checked=\"checked\""), QString());
-    QTimer::singleShot(0, this, SLOT(doDelayedLoad()));
-    m_loop->exec();
-    m_web->page()->action(QWebPage::SelectAll)->trigger();
-    return m_web->page()->selectedText();
-}
-
-void WebRenderingTester::doDelayedLoad()
-{
-    m_web->page()->mainFrame()->setHtml(sourceData);
+        html.replace(QStringLiteral("class=\"level collapsed\""), QStringLiteral("class=\"level\""));
+    QImage canvas(1, 1, QImage::Format_ARGB32);
+    Gui::HtmlDocument document(&canvas);
+    document.setHtml(html, QString(), 600);
+    document.layout(600);
+    document.selectAll();
+    return document.selectedText();
 }
 
 // ...because QCOMPARE uses a fixed buffer for 1024 bytes for the debug printing...
@@ -310,27 +277,23 @@ void HtmlFormattingTest::testPlainTextFormattingViaPaste()
     if (expandedFlowed.isEmpty())
         expandedFlowed = formattedFlowed;
 
-#ifdef SKIP_WEBKIT_TESTS
-    QSKIP("ASAN build -- QtWebKit is known to be broken, skipping");
-#else
     {
-        WebRenderingTester tester;
+        RenderingTester tester;
         LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED)),
-                          visualizeWhitespace(formattedFlowed));
+                          visualizeWhitespace(withoutTrailingNewlines(formattedFlowed)));
     }
 
     {
-        WebRenderingTester tester;
+        RenderingTester tester;
         LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::PLAIN)),
-                          visualizeWhitespace(formattedPlain));
+                          visualizeWhitespace(withoutTrailingNewlines(formattedPlain)));
     }
 
     {
-        WebRenderingTester tester;
-        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED, WebRenderingTester::RenderExpandEverythingCollapsed)),
-                 visualizeWhitespace(expandedFlowed));
+        RenderingTester tester;
+        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED, RenderingTester::RenderExpandEverythingCollapsed)),
+                 visualizeWhitespace(withoutTrailingNewlines(expandedFlowed)));
     }
-#endif
 }
 
 void HtmlFormattingTest::testPlainTextFormattingViaPaste_data()
@@ -595,20 +558,16 @@ void HtmlFormattingTest::testPlainTextFormattingViaPasteDelSp()
     QFETCH(QString, expandedFlowed);
     QFETCH(QString, expandedFlowedDelSp);
 
-#ifdef SKIP_WEBKIT_TESTS
-    QSKIP("ASAN build -- QtWebKit is known to be broken, skipping");
-#else
     {
-        WebRenderingTester tester;
-        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED, WebRenderingTester::RenderExpandEverythingCollapsed)),
-                 visualizeWhitespace(expandedFlowed));
+        RenderingTester tester;
+        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED, RenderingTester::RenderExpandEverythingCollapsed)),
+                 visualizeWhitespace(withoutTrailingNewlines(expandedFlowed)));
     }
     {
-        WebRenderingTester tester;
-        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED_DELSP, WebRenderingTester::RenderExpandEverythingCollapsed)),
-                 visualizeWhitespace(expandedFlowedDelSp));
+        RenderingTester tester;
+        LONG_STR_QCOMPARE(visualizeWhitespace(tester.asPlainText(source, UiUtils::FlowedFormat::FLOWED_DELSP, RenderingTester::RenderExpandEverythingCollapsed)),
+                 visualizeWhitespace(withoutTrailingNewlines(expandedFlowedDelSp)));
     }
-#endif
 }
 
 

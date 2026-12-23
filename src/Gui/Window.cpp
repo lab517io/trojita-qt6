@@ -31,6 +31,7 @@
 #include <QKeyEvent>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPainterPath>
 #include <QProgressBar>
 #include <QRegularExpression>

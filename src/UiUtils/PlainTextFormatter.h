@@ -23,8 +23,9 @@
 #ifndef UIUTILS_PLAINTEXTFORMATTER_H
 #define UIUTILS_PLAINTEXTFORMATTER_H
 
-#include <QStringList>
 #include <QRegularExpression>
+#include <QSet>
+#include <QStringList>
 
 class QColor;
 class QFontInfo;
@@ -39,11 +40,19 @@ enum class FlowedFormat {
     FLOWED_DELSP, /**< @short format=flowed; delsp=yes (see RFC 3676 for details */
 };
 
-QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed);
+QString plainTextToHtml(const QString &plaintext, const FlowedFormat flowed, const QSet<int> &toggledQuotes = QSet<int>());
+
+QString quoteToggleScheme();
 
 QString htmlizedTextPart(const QModelIndex &partIndex, const QFontInfo &font,
                          const QColor &backgroundColor, const QColor &textColor,
-                         const QColor &linkColor, const QColor &visitedLinkColor);
+                         const QColor &linkColor, const QColor &visitedLinkColor,
+                         const QSet<int> &toggledQuotes = QSet<int>());
+
+QString htmlizedText(const QString &text, const FlowedFormat flowed, const QFontInfo &font,
+                     const QColor &backgroundColor, const QColor &textColor,
+                     const QColor &linkColor, const QColor &visitedLinkColor,
+                     const QSet<int> &toggledQuotes = QSet<int>());
 
 FlowedFormat flowedFormatForPart(const QModelIndex &partIndex);
 

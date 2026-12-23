@@ -28,7 +28,6 @@
 #include "Gui/FindBarMixin.h"
 
 class QModelIndex;
-class QWebView;
 
 namespace Imap
 {
@@ -41,6 +40,7 @@ namespace Mailbox
 namespace Gui
 {
 
+class PlainTextView;
 class Spinner;
 
 class MessageSourceWidget : public QWidget, private FindBarMixin
@@ -56,7 +56,7 @@ private slots:
 private:
     Imap::Mailbox::FullMessageCombiner *m_combiner;
     Spinner *m_loadingSpinner;
-    QWebView *m_widget;
+    PlainTextView *m_widget;
 };
 
 }

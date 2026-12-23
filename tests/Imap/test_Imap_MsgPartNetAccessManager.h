@@ -38,6 +38,8 @@ private Q_SLOTS:
     void testMessageParts();
     void testMessageParts_data();
     void testFetchResultOfflineSingle();
+    void testExternalPolicy();
+    void testExternalPolicy_data();
 
 private:
     Imap::Mailbox::DummyNetworkWatcher *networkPolicy;

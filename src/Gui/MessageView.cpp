@@ -27,6 +27,7 @@
 #include <QSettings>
 #include <QStackedLayout>
 
+#include "Common/Application.h"
 #include "Common/InvokeMethod.h"
 #include "Common/SettingsNames.h"
 #include "Composer/QuoteText.h"
@@ -42,7 +43,6 @@
 #include "Gui/SimplePartWidget.h"
 #include "Gui/Spinner.h"
 #include "Gui/TagListWidget.h"
-#include "Gui/UserAgentWebPage.h"
 #include "Gui/Window.h"
 #include "Imap/Model/MailboxTree.h"
 #include "Imap/Model/MsgListModel.h"
@@ -98,9 +98,8 @@ MessageView::MessageView(QWidget *parent, QSettings *settings, Plugins::PluginMa
 
     // The homepage widget -- our poor man's splashscreen
     m_homePage = new EmbeddedWebView(this, new QNetworkAccessManager(this), settings);
-    m_homePage->setFixedSize(450,300);
-    CALL_LATER_NOARG(m_homePage, handlePageLoadFinished);
-    m_homePage->setPage(new UserAgentWebPage(m_homePage));
+    m_homePage->setFixedViewport(QSize(450, 300));
+    m_homePage->setUserAgent(QStringLiteral("Trojita/%1; %2").arg(Common::Application::version, Imap::Mailbox::systemPlatformVersion()));
     m_homePage->installEventFilter(this);
     m_homePage->setAutoFillBackground(false);
     m_stack->addWidget(m_homePage);
@@ -146,9 +145,7 @@ MessageView::MessageView(QWidget *parent, QSettings *settings, Plugins::PluginMa
 MessageView::~MessageView()
 {
     // Redmine #496 -- the default order of destruction starts with our QNAM subclass which in turn takes care of all pending
-    // QNetworkReply instances created by that manager. When the destruction goes to the WebKit objects, they try to disconnect
-    // from the network replies which are however gone already. We can mitigate that by simply making sure that the destruction
-    // starts with the QWebView subclasses and only after that proceeds to the QNAM. Qt's default order leads to segfaults here.
+    // QNetworkReply instances created by that manager. Make sure that the widgets which use them are gone before that happens.
     unsetPreviousMessage();
 }
 
@@ -490,10 +487,8 @@ void MessageView::partContextMenuRequested(const QPoint &point)
     }
 }
 
-void MessageView::partLinkHovered(const QString &link, const QString &title, const QString &textContent)
+void MessageView::partLinkHovered(const QString &link)
 {
-    Q_UNUSED(title);
-    Q_UNUSED(textContent);
     emit linkHovered(link);
 }
 
@@ -509,7 +504,7 @@ QModelIndex MessageView::currentMessage() const
 
 void MessageView::onWebViewLoadStarted()
 {
-    QWebView *wv = qobject_cast<QWebView*>(sender());
+    QObject *wv = sender();
     Q_ASSERT(wv);
 
     if (m_netWatcher && m_netWatcher->effectiveNetworkPolicy() != Imap::Mailbox::NETWORK_OFFLINE) {
@@ -520,7 +515,7 @@ void MessageView::onWebViewLoadStarted()
 
 void MessageView::onWebViewLoadFinished()
 {
-    QWebView *wv = qobject_cast<QWebView*>(sender());
+    QObject *wv = sender();
     Q_ASSERT(wv);
     m_loadingItems.remove(wv);
     if (m_loadingItems.isEmpty())
