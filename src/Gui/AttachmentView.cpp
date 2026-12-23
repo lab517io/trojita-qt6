@@ -225,7 +225,10 @@ void AttachmentView::slotFileNameRequestedOnOpen(QString *fileName)
     m_tmpFile = new QTemporaryFile(QDir::tempPath() + QLatin1String("/trojita-attachment-XXXXXX-") +
                                    fileName->replace(QLatin1Char('/'), QLatin1Char('_')));
     m_tmpFile->setAutoRemove(false);
-    m_tmpFile->open();
+    if (!m_tmpFile->open()) {
+        // the download fails later on, and it reports a proper error
+        qWarning() << "Cannot create a temporary file" << m_tmpFile->fileTemplate() << m_tmpFile->errorString();
+    }
     *fileName = m_tmpFile->fileName();
 }
 

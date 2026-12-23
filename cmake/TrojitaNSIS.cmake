@@ -23,13 +23,13 @@ set(TROJITA_LIBRARIES_PATHS "")
 
 # Prepare a list of all Qt plugins which are needed.
 # We need a hardcoded list of plugin types because I'm too lazy to find out how to work with associative arrays/hashmaps in cmake.
-set(TROJITA_QT_PLUGIN_TYPES bearer generic iconengines imageformats sqldrivers platforms)
+set(TROJITA_QT_PLUGIN_TYPES generic iconengines imageformats networkinformation platforminputcontexts platforms sqldrivers styles tls)
 
 foreach(plugintype ${TROJITA_QT_PLUGIN_TYPES})
     set(TROJITA_QT_${plugintype}_PLUGINS "")
 endforeach()
 
-foreach(plugin ${Qt5Gui_PLUGINS} ${Qt5Network_PLUGINS} Qt5::QSQLiteDriverPlugin Qt5::QSvgIconPlugin)
+foreach(plugin ${Qt6Gui_PLUGINS} ${Qt6Network_PLUGINS} Qt6::QSQLiteDriverPlugin Qt6::QSvgIconPlugin)
   get_target_property(_loc ${plugin} LOCATION)
 
   set(plugin_recognized FALSE)
@@ -62,14 +62,14 @@ endif()
 # ugly beast and to swear each time in future when the list of libraries which Trojita links against gets extended, and someone
 # forgets to update *this* hardcoded list. Patches which improve this are very welcome.
 
-get_target_property(QtCore_LOC Qt5::Core LOCATION)
-get_target_property(QtGui_LOC Qt5::Gui LOCATION)
-get_target_property(QtNetwork_LOC Qt5::Network LOCATION)
-get_target_property(QtSql_LOC Qt5::Sql LOCATION)
-get_target_property(QtWidgets_LOC Qt5::Widgets LOCATION)
+get_target_property(QtCore_LOC Qt6::Core LOCATION)
+get_target_property(QtGui_LOC Qt6::Gui LOCATION)
+get_target_property(QtNetwork_LOC Qt6::Network LOCATION)
+get_target_property(QtSql_LOC Qt6::Sql LOCATION)
+get_target_property(QtWidgets_LOC Qt6::Widgets LOCATION)
 set(required_dll_names ${QtCore_LOC} ${QtGui_LOC} ${QtNetwork_LOC} ${QtSql_LOC} ${QtWidgets_LOC} ${OpenSSL_SSL_LOC} ${OpenSSL_Crypto_LOC})
 if(WITH_DBUS)
-    get_target_property(QtDBus_LOC Qt5::DBus LOCATION)
+    get_target_property(QtDBus_LOC Qt6::DBus LOCATION)
     list(APPEND required_dll_names ${QtDBus_LOC})
 endif()
 
@@ -123,7 +123,7 @@ file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "!macro TROJITA_INS
 foreach(FILE_PATH ${TROJITA_INSTALL_FILES})
     file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "File \"${FILE_PATH}\"\n")
 endforeach()
-if(Qt5LinguistForTrojita_FOUND)
+if(Qt6LinguistForTrojita_FOUND)
     if(num_languages)
         file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "File /r /x *.ts /x x_test locale\n")
     endif()
@@ -140,7 +140,7 @@ file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "!macroend\n")
 
 # Generate list of uninstall files
 file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "!macro TROJITA_UNINSTALL_FILES\n")
-if(Qt5LinguistForTrojita_FOUND)
+if(Qt6LinguistForTrojita_FOUND)
     if(num_languages)
         file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/trojita-files.nsi.in "RMDir /r \"\$INSTDIR\\locale\"\n")
     endif()

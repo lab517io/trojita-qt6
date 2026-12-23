@@ -10,17 +10,12 @@
 namespace Common {
 
 template <class Iterator>
-class stashing_reverse_iterator :
-  public std::iterator<
-    typename std::iterator_traits<Iterator>::iterator_category,
-    typename std::iterator_traits<Iterator>::value_type,
-    typename std::iterator_traits<Iterator>::difference_type,
-    typename std::iterator_traits<Iterator>::pointer,
-    typename std::iterator_traits<Iterator>::reference
-  > {
+class stashing_reverse_iterator {
   typedef std::iterator_traits<Iterator> traits_type;
 public:
   typedef Iterator iterator_type;
+  typedef typename traits_type::iterator_category iterator_category;
+  typedef typename traits_type::value_type      value_type;
   typedef typename traits_type::difference_type difference_type;
   typedef typename traits_type::reference       reference;
   typedef typename traits_type::pointer         pointer;

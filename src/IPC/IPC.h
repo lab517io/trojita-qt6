@@ -23,8 +23,7 @@
 #ifndef IPC_H
 #define IPC_H
 
-class QString;
-class QStringList;
+#include <QStringList>
 
 namespace Gui {
     class MainWindow;

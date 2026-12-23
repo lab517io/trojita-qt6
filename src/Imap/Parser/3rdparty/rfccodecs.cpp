@@ -38,7 +38,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <QtCore/QTextCodec>
 #include <QtCore/QBuffer>
 #include <QtCore/QByteArray>
 #include <QtCore/QLatin1Char>

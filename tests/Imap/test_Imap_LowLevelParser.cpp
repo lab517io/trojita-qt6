@@ -52,19 +52,19 @@ void ImapLowLevelParserTest::testParseList()
     line = "(smrt)";
     start = 0;
     res = parseList( '(', ')', line, start );
-    Q_ASSERT( res.canConvert( QVariant::List ) );
+    Q_ASSERT( res.canConvert<QVariantList>() );
     list = res.toList();
     QCOMPARE( list.size(), 1 );
-    QCOMPARE( list, QVariantList() <<  "smrt" );
+    QCOMPARE( list, QVariantList() <<  QByteArray("smrt") );
     QCOMPARE( line.size(), start );
 
     line = "[\\smrt] ahoj";
     start = 0;
     res = parseList( '[', ']', line, start );
-    Q_ASSERT( res.canConvert( QVariant::List ) );
+    Q_ASSERT( res.canConvert<QVariantList>() );
     list = res.toList();
     QCOMPARE( list.size(), 1 );
-    QCOMPARE( list, QVariantList() <<  "\\smrt" );
+    QCOMPARE( list, QVariantList() <<  QByteArray("\\smrt") );
     QCOMPARE( line.at(start), ' ' );
     ++start;
     QCOMPARE( line.at(start), 'a' );
@@ -72,12 +72,12 @@ void ImapLowLevelParserTest::testParseList()
     line = "(smrt [666] (999 1337) 3)";
     start = 0;
     res = parseList( '(', ')', line, start );
-    Q_ASSERT( res.canConvert( QVariant::List ) );
+    Q_ASSERT( res.canConvert<QVariantList>() );
     list = res.toList();
     QCOMPARE( list.size(), 4 );
-    QCOMPARE( list, QVariantList() <<  "smrt" <<
-            QVariant( QVariantList() << 666) << 
-            QVariant( QVariantList() << 999 << 1337 ) << 3 );
+    QCOMPARE( list, QVariantList() <<  QByteArray("smrt") <<
+            QVariant( QVariantList() << QByteArray("666")) << 
+            QVariant( QVariantList() << QByteArray("999") << QByteArray("1337") ) << QByteArray("3") );
     QCOMPARE( line.size(), start );
 
     try {
@@ -92,19 +92,19 @@ void ImapLowLevelParserTest::testParseList()
     line = "(ahoj cau {6}\r\nnazdar 1337 \\* 666 \"aho\\\"oooj\") (bleee \\*)";
     start = 0;
     res = parseList( '(', ')', line, start );
-    Q_ASSERT( res.canConvert( QVariant::List ) );
+    Q_ASSERT( res.canConvert<QVariantList>() );
     list = res.toList();
     QCOMPARE( list.size(), 7 );
-    QCOMPARE( list, QVariantList() <<  "ahoj" << "cau" << "nazdar" << 1337 << "\\*" << 666 << "aho\"oooj" );
+    QCOMPARE( list, QVariantList() <<  QByteArray("ahoj") << QByteArray("cau") << QByteArray("nazdar") << QByteArray("1337") << QByteArray("\\*") << QByteArray("666") << QByteArray("aho\"oooj") );
     QVERIFY( start < line.size() );
     QCOMPARE( line.at( start ), ' ' );
     ++start;
     QVERIFY( start < line.size() );
     res = parseList( '(', ')', line, start );
-    Q_ASSERT( res.canConvert( QVariant::List ) );
+    Q_ASSERT( res.canConvert<QVariantList>() );
     list = res.toList();
     QCOMPARE( list.size(), 2 );
-    QCOMPARE( list, QVariantList() << "bleee" << "\\*" );
+    QCOMPARE( list, QVariantList() << QByteArray("bleee") << QByteArray("\\*") );
     QCOMPARE( start, line.size() );
 }
 

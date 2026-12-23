@@ -21,6 +21,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <QActionGroup>
 #include <QAuthenticator>
 #include <QDesktopServices>
 #include <QDir>
@@ -2124,7 +2125,9 @@ void MainWindow::slotShowAboutTrojita()
     {
         // Find the names of the authors and remove date codes from there
         QFile license(QStringLiteral(":/LICENSE"));
-        license.open(QFile::ReadOnly);
+        const bool hasLicense = license.open(QFile::ReadOnly);
+        Q_ASSERT(hasLicense);
+        Q_UNUSED(hasLicense);
         const QString prefix(QStringLiteral("Copyright (C) "));
         Q_FOREACH(const QString &line, QString::fromUtf8(license.readAll()).split(QLatin1Char('\n'))) {
             if (line.startsWith(prefix)) {

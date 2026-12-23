@@ -51,9 +51,9 @@ int main(int argc, char **argv)
     Q_INIT_RESOURCE(license);
 
     QTranslator qtTranslator;
-    qtTranslator.load(QLatin1String("qt_") + QLocale::system().name(),
-                      QLibraryInfo::location(QLibraryInfo::TranslationsPath));
-    app.installTranslator(&qtTranslator);
+    if (qtTranslator.load(QLatin1String("qt_") + QLocale::system().name(), QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        app.installTranslator(&qtTranslator);
+    }
 
     QLatin1String localeSuffix("/locale");
     QString localeName(QLatin1String("trojita_common_") +
@@ -62,22 +62,21 @@ int main(int argc, char **argv)
     // The "installed to system" localization
     QTranslator appSystemTranslator;
     if (!Gui::Util::pkgDataDir().isEmpty()) {
-        appSystemTranslator.load(localeName, Gui::Util::pkgDataDir() + localeSuffix);
-        app.installTranslator(&appSystemTranslator);
+        if (appSystemTranslator.load(localeName, Gui::Util::pkgDataDir() + localeSuffix)) {
+            app.installTranslator(&appSystemTranslator);
+        }
     }
 
     // The "in the directory with the binary" localization
     QTranslator appDirectoryTranslator;
-    appDirectoryTranslator.load(localeName, app.applicationDirPath() + localeSuffix);
-    app.installTranslator(&appDirectoryTranslator);
+    if (appDirectoryTranslator.load(localeName, app.applicationDirPath() + localeSuffix)) {
+        app.installTranslator(&appDirectoryTranslator);
+    }
 
     AppVersion::setGitVersion();
     AppVersion::setCoreApplicationData();
 
-    app.setAttribute(Qt::AA_UseHighDpiPixmaps);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 7, 0)
     app.setDesktopFileName(QStringLiteral("org.kde.trojita"));
-#endif
     app.setWindowIcon(UiUtils::loadIcon(QStringLiteral("trojita")));
 
     QCommandLineParser parser;

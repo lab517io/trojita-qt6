@@ -21,8 +21,8 @@
 */
 
 #include "SonnetSpellchecker.h"
-#include <SonnetUi/sonnet/spellcheckdecorator.h>
-#include <SonnetUi/sonnet/highlighter.h>
+#include <Sonnet/SpellCheckDecorator>
+#include <Sonnet/Highlighter>
 
 namespace Plugins {
 

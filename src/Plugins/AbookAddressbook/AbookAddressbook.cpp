@@ -26,6 +26,7 @@
 #include "AbookAddressbook.h"
 #include "be-contacts.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFileSystemWatcher>
 #include <QRegularExpression>
@@ -191,7 +192,8 @@ void AbookAddressbook::ensureAbookPath()
             abookrc << QStringLiteral("field photo = Photo");
     } else {
         abookrc << QStringLiteral("field photo = Photo") << QStringLiteral("set preserve_fields=all");
-        file.open(QIODevice::WriteOnly|QIODevice::Text);
+        if (!file.open(QIODevice::WriteOnly|QIODevice::Text))
+            qWarning() << "Cannot create" << file.fileName() << file.errorString();
     }
     if (file.isOpen()) {
         if (file.isWritable()) {
@@ -202,7 +204,8 @@ void AbookAddressbook::ensureAbookPath()
     }
     QFile abookFile(abook.filePath(QStringLiteral("addressbook")));
     if (!abookFile.exists()) {
-        abookFile.open(QIODevice::WriteOnly);
+        if (!abookFile.open(QIODevice::WriteOnly))
+            qWarning() << "Cannot create" << abookFile.fileName() << abookFile.errorString();
     }
 }
 
@@ -229,7 +232,6 @@ void AbookAddressbook::readAbook(bool update)
 //     QElapsedTimer profile;
 //     profile.start();
     QSettings abook(QDir::homePath() + QLatin1String("/.abook/addressbook"), QSettings::IniFormat);
-    abook.setIniCodec("UTF-8");
     QStringList contacts = abook.childGroups();
     foreach (const QString &contact, contacts) {
         Common::SettingsCategoryGuard guard(&abook, contact);
@@ -302,7 +304,6 @@ void AbookAddressbook::saveContacts()
 {
     m_filesystemWatcher->blockSignals(true);
     QSettings abook(QDir::homePath() + QLatin1String("/.abook/addressbook"), QSettings::IniFormat);
-    abook.setIniCodec("UTF-8");
     abook.clear();
     for (int i = 0; i < m_contacts->rowCount(); ++i) {
         Common::SettingsCategoryGuard guard(&abook, QString::number(i));

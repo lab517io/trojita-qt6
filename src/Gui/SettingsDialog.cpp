@@ -851,7 +851,7 @@ void ImapPage::updateWidgets()
 void ImapPage::save(QSettings &s)
 {
     using Common::SettingsNames;
-    if (s.value(SettingsNames::imapHostKey) != imapHost->text()) {
+    if (s.value(SettingsNames::imapHostKey).toString() != imapHost->text()) {
         s.remove(Common::SettingsNames::imapSslPemPubKey);
     }
     switch (method->currentIndex()) {

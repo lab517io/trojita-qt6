@@ -24,6 +24,7 @@
 #ifndef QT_NO_SHORTCUT
 
 #include <QDialog>
+#include "ShortcutHandler.h"
 
 class QAction;
 class QKeySequence;
@@ -31,7 +32,6 @@ class QKeySequence;
 namespace Gui
 {
 
-class ActionDescription;
 class ShortcutConfigWidget;
 
 /**

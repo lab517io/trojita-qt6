@@ -87,13 +87,13 @@ MailAddress::MailAddress(const QVariantList &input, const QByteArray &line, cons
     if (input.size() != 4)
         throw ParseError("MailAddress: not four items", line, start);
 
-    if (input[0].type() != QVariant::ByteArray)
+    if (input[0].userType() != QMetaType::QByteArray)
         throw UnexpectedHere("MailAddress: item#1 not a QByteArray", line, start);
-    if (input[1].type() != QVariant::ByteArray)
+    if (input[1].userType() != QMetaType::QByteArray)
         throw UnexpectedHere("MailAddress: item#2 not a QByteArray", line, start);
-    if (input[2].type() != QVariant::ByteArray)
+    if (input[2].userType() != QMetaType::QByteArray)
         throw UnexpectedHere("MailAddress: item#3 not a QByteArray", line, start);
-    if (input[3].type() != QVariant::ByteArray)
+    if (input[3].userType() != QMetaType::QByteArray)
         throw UnexpectedHere("MailAddress: item#4 not a QByteArray", line, start);
 
     name = Imap::decodeRFC2047String(input[0].toByteArray());

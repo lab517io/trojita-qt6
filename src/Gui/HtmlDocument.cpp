@@ -1015,9 +1015,9 @@ bool HtmlDocument::find(const QString &what, const QTextDocument::FindFlags flag
     if (flags & QTextDocument::FindBackward) {
         // a negative offset has a special meaning in Qt
         if (d->selectionFrom > 0)
-            d->text.lastIndexOf(re, d->selectionFrom - 1, &match);
+            (void) d->text.lastIndexOf(re, d->selectionFrom - 1, &match);
         if (!match.hasMatch())
-            d->text.lastIndexOf(re, -1, &match);
+            (void) d->text.lastIndexOf(re, -1, &match);
     } else {
         match = re.match(d->text, d->selectionTo);
         if (!match.hasMatch())

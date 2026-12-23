@@ -24,6 +24,7 @@
 #ifndef QT_NO_SHORTCUT
 
 #include <QWidget>
+#include "ShortcutHandler.h"
 #include "ui_ShortcutConfigWidget.h"
 
 class QAction;
@@ -32,7 +33,6 @@ class QKeySequence;
 namespace Gui
 {
 
-class ActionDescription;
 
 /**
  * Application programmers are not supposed to construct this class directly.

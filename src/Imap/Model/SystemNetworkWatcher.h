@@ -23,15 +23,17 @@
 #ifndef TROJITA_IMAP_SYSTEMNETWORKWATCHER_H
 #define TROJITA_IMAP_SYSTEMNETWORKWATCHER_H
 
+#include <QNetworkInformation>
 #include "Imap/Model/NetworkWatcher.h"
-
-class QNetworkConfigurationManager;
-class QNetworkConfiguration;
-class QNetworkSession;
 
 namespace Imap {
 namespace Mailbox {
 
+/** @short Follow changes of the system's network connectivity
+
+If Qt has no idea about the network (the required plugin is missing, or there is no NetworkManager, for example), the network is
+considered to be always available.
+*/
 class SystemNetworkWatcher: public NetworkWatcher
 {
     Q_OBJECT
@@ -40,20 +42,16 @@ public:
 
 public slots:
     void reconnectModelNetwork();
-    void onGlobalOnlineStateChanged(const bool online);
-    void networkConfigurationChanged(const QNetworkConfiguration& conf);
-    void networkSessionError();
+    void onReachabilityChanged();
+    void onTransportMediumChanged(const QNetworkInformation::TransportMedium medium);
 
 protected:
     void setDesiredNetworkPolicy(const NetworkPolicy policy) override;
 
 private:
-    QNetworkConfigurationManager *m_netConfManager;
-    QNetworkSession *m_session;
+    QNetworkInformation::TransportMedium m_medium;
 
     bool isOnline() const;
-    void resetSession();
-    QNetworkConfiguration sessionsActiveConfiguration() const;
 };
 
 }

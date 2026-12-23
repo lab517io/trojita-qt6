@@ -20,6 +20,7 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include <typeinfo>
+#include <QIODevice>
 #include <QSslError>
 #include "Response.h"
 #include "Message.h"
@@ -460,7 +461,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
                     qDebug() << "Parser warning: empty PERMANENTFLAGS or BADEVENT";
                 }
                 respCodeData = QSharedPointer<AbstractData>(new RespData<QStringList>(QStringList()));
-            } else if (originalList.size() == 2 && originalList[1].type() == QVariant::List) {
+            } else if (originalList.size() == 2 && originalList[1].userType() == QMetaType::QVariantList) {
                 respCodeData = QSharedPointer<AbstractData>(new RespData<QStringList>(originalList[1].toStringList()));
             } else {
                 // Well, we used to accept "* OK [PERMANENTFLAGS foo bar] xyz" for quite long time,
@@ -535,7 +536,7 @@ State::State(const QByteArray &tag, const Kind kind, const QByteArray &line, int
             if (pos != s2.size())
                 throw InvalidResponseCode("Malformed COPYUID: garbage found after the second sequence", line, start);
             respCodeData = QSharedPointer<AbstractData>(new RespData<QPair<uint,QPair<Sequence, Sequence> > >(
-                                                            qMakePair(uidValidity, qMakePair<Sequence, Sequence>(seq1, seq2))));
+                                                            qMakePair(uidValidity, qMakePair(seq1, seq2))));
             break;
         }
         case Responses::URLMECH:
@@ -959,7 +960,7 @@ QList<NamespaceData> NamespaceData::listFromLine(const QByteArray &line, int &st
     try {
         QVariantList list = LowLevelParser::parseList('(', ')', line, start);
         for (QVariantList::const_iterator it = list.constBegin(); it != list.constEnd(); ++it) {
-            if (it->type() != QVariant::List)
+            if (it->userType() != QMetaType::QVariantList)
                 throw UnexpectedHere("Malformed data found when processing one item "
                                      "in NAMESPACE record (not a list)", line, start);
             QStringList list = it->toStringList();
@@ -1020,7 +1021,7 @@ static void threadingHelperInsertHere(ThreadingNode *where, const QVariantList &
 {
     bool first = true;
     for (QVariantList::const_iterator it = what.begin(); it != what.end(); ++it) {
-        if (it->type() == QVariant::ByteArray) {
+        if (it->userType() == QMetaType::QByteArray) {
             where->children.append(ThreadingNode());
             where = &(where->children.last());
             bool ok;
@@ -1031,7 +1032,7 @@ static void threadingHelperInsertHere(ThreadingNode *where, const QVariantList &
                 ss << "THREAD response: cannot parse \"" << it->toByteArray() << "\" as an unsigned integer";
                 throw UnexpectedHere(str.toUtf8().constData());
             }
-        } else if (it->type() == QVariant::List) {
+        } else if (it->userType() == QMetaType::QVariantList) {
             if (first) {
                 where->children.append(ThreadingNode());
                 where = &(where->children.last());

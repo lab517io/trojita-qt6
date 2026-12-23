@@ -5,62 +5,62 @@
 #  I18N_LANGUAGE - if not empty, wraps only chosen language
 #
 
-get_filename_component(LINGUIST_PATH ${Qt5LinguistTools_DIR} PATH)
+get_filename_component(LINGUIST_PATH ${Qt6LinguistTools_DIR} PATH)
 get_filename_component(LINGUIST_PATH ${LINGUIST_PATH} PATH)
 get_filename_component(LINGUIST_PATH ${LINGUIST_PATH} PATH)
 set(LINGUIST_PATH ${LINGUIST_PATH}/bin)
 
-if(TARGET Qt5::lupdate)
-    set(QT_LUPDATE_EXECUTABLE Qt5::lupdate)
-else(TARGET Qt5::lupdate)
-    FIND_PROGRAM(QT_LUPDATE_EXECUTABLE NAMES lupdate-qt5 lupdate PATHS
+if(TARGET Qt6::lupdate)
+    set(QT_LUPDATE_EXECUTABLE Qt6::lupdate)
+else(TARGET Qt6::lupdate)
+    FIND_PROGRAM(QT_LUPDATE_EXECUTABLE NAMES lupdate-qt6 lupdate PATHS
         ${LINGUIST_PATH}
         NO_DEFAULT_PATH
     )
-endif(TARGET Qt5::lupdate)
+endif(TARGET Qt6::lupdate)
 
 if(QT_LUPDATE_EXECUTABLE)
   message(STATUS "Found lupdate: ${QT_LUPDATE_EXECUTABLE}")
 else(QT_LUPDATE_EXECUTABLE)
-  if(Qt5LinguistForTrojita_FIND_REQUIRED)
+  if(Qt6LinguistForTrojita_FIND_REQUIRED)
     message(FATAL_ERROR "Could NOT find lupdate")
   else()
     message(WARNING "Could NOT find lupdate")
   endif()
 endif(QT_LUPDATE_EXECUTABLE)
 
-if(TARGET Qt5::lrelease)
-    set(QT_LRELEASE_EXECUTABLE Qt5::lrelease)
-else(TARGET Qt5::lrelease)
-    FIND_PROGRAM(QT_LRELEASE_EXECUTABLE NAMES lrelease-qt5 lrelease PATHS
+if(TARGET Qt6::lrelease)
+    set(QT_LRELEASE_EXECUTABLE Qt6::lrelease)
+else(TARGET Qt6::lrelease)
+    FIND_PROGRAM(QT_LRELEASE_EXECUTABLE NAMES lrelease-qt6 lrelease PATHS
         ${LINGUIST_PATH}
         NO_DEFAULT_PATH
     )
-endif(TARGET Qt5::lrelease)
+endif(TARGET Qt6::lrelease)
 
 if(QT_LRELEASE_EXECUTABLE)
   message(STATUS "Found lrelease: ${QT_LRELEASE_EXECUTABLE}")
 else(QT_LRELEASE_EXECUTABLE)
-  if(Qt5LinguistForTrojita_FIND_REQUIRED)
+  if(Qt6LinguistForTrojita_FIND_REQUIRED)
     message(FATAL_ERROR "Could NOT find lrelease")
   else()
     message(WARNING "Could NOT find lrelease")
   endif()
 endif(QT_LRELEASE_EXECUTABLE)
 
-if(TARGET Qt5::lconvert)
-    set(QT_LCONVERT_EXECUTABLE Qt5::lconvert)
-else(TARGET Qt5::lconvert)
-    FIND_PROGRAM(QT_LCONVERT_EXECUTABLE NAMES lconvert-qt5 lconvert PATHS
+if(TARGET Qt6::lconvert)
+    set(QT_LCONVERT_EXECUTABLE Qt6::lconvert)
+else(TARGET Qt6::lconvert)
+    FIND_PROGRAM(QT_LCONVERT_EXECUTABLE NAMES lconvert-qt6 lconvert PATHS
         ${LINGUIST_PATH}
         NO_DEFAULT_PATH
     )
-endif(TARGET Qt5::lconvert)
+endif(TARGET Qt6::lconvert)
 
 if(QT_LCONVERT_EXECUTABLE)
   message(STATUS "Found lconvert: ${QT_LCONVERT_EXECUTABLE}")
 else(QT_LCONVERT_EXECUTABLE)
-  if(Qt5LinguistForTrojita_FIND_REQUIRED)
+  if(Qt6LinguistForTrojita_FIND_REQUIRED)
     message(FATAL_ERROR "Could NOT find lconvert")
   else()
     message(WARNING "Could NOT find lconvert")
@@ -70,15 +70,15 @@ endif(QT_LCONVERT_EXECUTABLE)
 mark_as_advanced(QT_LUPDATE_EXECUTABLE QT_LRELEASE_EXECUTABLE QT_LCONVERT_EXECUTABLE)
 
 if(QT_LUPDATE_EXECUTABLE AND QT_LRELEASE_EXECUTABLE AND QT_LCONVERT_EXECUTABLE)
-  set(Qt5LinguistForTrojita_FOUND TRUE)
+  set(Qt6LinguistForTrojita_FOUND TRUE)
 
-# QT5_WRAP_TS(outfiles infiles ...)
+# QT6_WRAP_TS(outfiles infiles ...)
 # outfiles receives .qm generated files from
 # .ts files in arguments
 # a target lupdate is created for you
 # update/generate your translations files
-# example: QT5_WRAP_TS(foo_QM ${foo_TS})
-MACRO (QT5_WRAP_TS outfiles)
+# example: QT6_WRAP_TS(foo_QM ${foo_TS})
+MACRO (QT6_WRAP_TS outfiles)
   # a target to manually run lupdate
   #ADD_CUSTOM_TARGET(lupdate
                     #COMMAND ${QT_LUPDATE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR} -ts ${ARGN}
@@ -97,13 +97,13 @@ MACRO (QT5_WRAP_TS outfiles)
 
     SET(${outfiles} ${${outfiles}} ${outfile})
   ENDFOREACH (it)
-ENDMACRO (QT5_WRAP_TS)
+ENDMACRO (QT6_WRAP_TS)
 
 # QT_WRAP_PO(outfiles infiles ...)
 # outfiles receives .qm generated files from
 # .po files in arguments
-# example: QT5_WRAP_PO(foo_TS ${foo_PO})
-MACRO (QT5_WRAP_PO outfiles)
+# example: QT6_WRAP_PO(foo_TS ${foo_PO})
+MACRO (QT6_WRAP_PO outfiles)
    FOREACH (it ${ARGN})
       GET_FILENAME_COMPONENT(it ${it} ABSOLUTE)
       # PO files are foo-en_GB.po not foo_en_GB.po like Qt expects
@@ -145,8 +145,8 @@ MACRO (QT5_WRAP_PO outfiles)
         SET(${outfiles} ${${outfiles}} ${qmfile})
       endif(do_wrap)
    ENDFOREACH (it)
-ENDMACRO (QT5_WRAP_PO)
+ENDMACRO (QT6_WRAP_PO)
 
 else(QT_LUPDATE_EXECUTABLE AND QT_LRELEASE_EXECUTABLE AND QT_LCONVERT_EXECUTABLE)
-  set(Qt5LinguistForTrojita_FOUND FALSE)
+  set(Qt6LinguistForTrojita_FOUND FALSE)
 endif(QT_LUPDATE_EXECUTABLE AND QT_LRELEASE_EXECUTABLE AND QT_LCONVERT_EXECUTABLE)

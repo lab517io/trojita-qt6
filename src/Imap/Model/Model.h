@@ -41,7 +41,6 @@
 #include "Common/Logging.h"
 
 class QAuthenticator;
-class QNetworkSession;
 class QSslError;
 
 class FakeCapabilitiesInjector;

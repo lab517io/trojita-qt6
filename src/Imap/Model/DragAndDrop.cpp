@@ -21,6 +21,7 @@
 */
 
 #include "DragAndDrop.h"
+#include <QIODevice>
 #include <QDataStream>
 #include <QMimeData>
 #include "Imap/Model/ItemRoles.h"
@@ -30,7 +31,7 @@ namespace Mailbox {
 
 QMimeData *mimeDataForDragAndDrop(const QModelIndex &index)
 {
-    if (index.data(RoleMessageUid) == 0) {
+    if (index.data(RoleMessageUid).toUInt() == 0) {
         return 0;
     }
 

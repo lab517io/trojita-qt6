@@ -1180,14 +1180,16 @@ void ThreadingMsgListModel::pruneTree()
                         *rootIt = replaceWith->internalId;
                 }
 
-                // Now that all references are gone, remove the original node
+                // Now that all references are gone, remove the original node. This invalidates all iterators.
+                const uint replacementId = replaceWith.key();
+                const bool isReplacementFake = !replaceWith->ptr;
                 threading.erase(it);
 
-                if (!replaceWith->ptr) {
+                if (isReplacementFake) {
                     // If the just-promoted item is also a fake one, we'll have to visit it as well. This assignment is safe,
                     // because we've already processed the current item and are completely done with it. The worst which can
                     // happen is that we'll visit the same node twice, which is reasonably acceptable.
-                    *id = replaceWith.key();
+                    *id = replacementId;
                 }
             }
         }
@@ -1486,7 +1488,7 @@ void ThreadingMsgListModel::applySort()
         // else applyThreading() taking care of it
         if (!threadingInFlight)
             Q_ASSERT(it != ptrToInternal.constEnd());
-        if (!allRootIds.contains(*it)) {
+        if (it == ptrToInternal.constEnd() || !allRootIds.contains(*it)) {
             // not a thread root, so don't show it
             continue;
         }

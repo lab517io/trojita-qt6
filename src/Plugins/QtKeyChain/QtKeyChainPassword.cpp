@@ -21,7 +21,7 @@
 */
 
 #include <QString>
-#include <qt5keychain/keychain.h>
+#include <qt6keychain/keychain.h>
 #include "QtKeyChainPassword.h"
 
 namespace Plugins {
