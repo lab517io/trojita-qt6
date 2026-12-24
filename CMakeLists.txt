@@ -315,6 +315,7 @@ set(path_DesktopGui ${CMAKE_CURRENT_SOURCE_DIR}/src/Gui)
 set(libDesktopGui_SOURCES
     ${path_DesktopGui}/AddressRowWidget.cpp
     ${path_DesktopGui}/AttachmentView.cpp
+    ${path_DesktopGui}/ColorTheme.cpp
     ${path_DesktopGui}/ColoredItemDelegate.cpp
     ${path_DesktopGui}/CompleteMessageWidget.cpp
     ${path_DesktopGui}/ComposeWidget.cpp
@@ -745,6 +746,8 @@ if(BUILD_TESTING)
         target_link_libraries(test_Html_formatting HtmlRenderer)
         trojita_test(Misc EmbeddedWebView)
         target_link_libraries(test_EmbeddedWebView DesktopGui)
+        trojita_test(Misc ColorTheme)
+        target_link_libraries(test_ColorTheme DesktopGui)
     endif()
     trojita_test(Imap Imap_DisappearingMailboxes)
     trojita_test(Imap Imap_Idle)

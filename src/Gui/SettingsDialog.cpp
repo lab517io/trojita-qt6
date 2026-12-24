@@ -49,6 +49,7 @@
 #include "Common/InvokeMethod.h"
 #include "Common/PortNumbers.h"
 #include "Common/SettingsNames.h"
+#include "Gui/ColorTheme.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
 #include "Imap/Model/ImapAccess.h"
@@ -406,6 +407,11 @@ GeneralPage::GeneralPage(SettingsDialog *parent, QSettings &s, Composer::SenderI
     m_parent->setOriginalPlugins(passwordPlugin, addressbookPlugin, spellcheckerPlugin);
 
 
+    colorThemeBox->addItem(tr("Same as the system"), colorThemeToString(ColorTheme::System));
+    colorThemeBox->addItem(tr("Light"), colorThemeToString(ColorTheme::Light));
+    colorThemeBox->addItem(tr("Dark"), colorThemeToString(ColorTheme::Dark));
+    colorThemeBox->setCurrentIndex(colorThemeBox->findData(colorThemeToString(colorThemeFromSettings(s))));
+
     markReadCheckbox->setChecked(s.value(Common::SettingsNames::autoMarkReadEnabled, QVariant(true)).toBool());
     markReadSeconds->setValue(s.value(Common::SettingsNames::autoMarkReadSeconds, QVariant(0)).toUInt());
     connect(markReadCheckbox, &QAbstractButton::toggled, markReadSeconds, &QWidget::setEnabled);
@@ -545,6 +551,12 @@ void GeneralPage::save(QSettings &s)
     s.setValue(Common::SettingsNames::guiShowSystray, guiSystrayCheckbox->isChecked());
     s.setValue(Common::SettingsNames::guiStartMinimized, guiStartMinimizedCheckbox->isChecked());
     s.setValue(Common::SettingsNames::interopRevealVersions, revealTrojitaVersions->isChecked());
+
+    const auto oldColorTheme = colorThemeFromSettings(s);
+    s.setValue(Common::SettingsNames::guiColorTheme, colorThemeBox->currentData());
+    const auto newColorTheme = colorThemeFromSettings(s);
+    if (newColorTheme != oldColorTheme)
+        changeColorTheme(newColorTheme);
 
 #define HANDLE_PLUGIN(LOWERCASE, UPPERCASE) \
     const QString &LOWERCASE##Plugin = m_parent->pluginManager()->LOWERCASE##Plugin(); \

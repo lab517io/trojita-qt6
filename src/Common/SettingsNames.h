@@ -61,6 +61,7 @@ struct SettingsNames {
     static const QString completeMessageWidgetGeometry;
     static const QString mboxDropAction;
     static const QString msgViewColorScheme;
+    static const QString guiColorTheme;
 };
 
 }

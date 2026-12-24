@@ -34,6 +34,7 @@
 #include "Common/Application.h"
 #include "Common/MetaTypes.h"
 #include "Common/SettingsNames.h"
+#include "Gui/ColorTheme.h"
 #include "Gui/Util.h"
 #include "Gui/Window.h"
 #include "IPC/IPC.h"
@@ -172,6 +173,7 @@ int main(int argc, char **argv)
 
     QSettings settings(Common::Application::organization,
                        profileName.isEmpty() ? Common::Application::name : Common::Application::name + QLatin1Char('-') + profileName);
+    Gui::initColorTheme(Gui::colorThemeFromSettings(settings));
     Gui::MainWindow win(&settings);
 
     QString errmsg;

@@ -115,4 +115,5 @@ const QString SettingsNames::interopRevealVersions = QStringLiteral("interoperab
 const QString SettingsNames::completeMessageWidgetGeometry = QStringLiteral("gui/completeMessageWidgetGeometry");
 const QString SettingsNames::mboxDropAction = QStringLiteral("gui/mboxList.dropAction");
 const QString SettingsNames::msgViewColorScheme = QStringLiteral("gui/msgView.colorScheme");
+const QString SettingsNames::guiColorTheme = QStringLiteral("gui/colorTheme");
 }
