@@ -27,6 +27,7 @@
 #include <QNetworkReply>
 #include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTimer>
 #include "test_EmbeddedWebView.h"
 #include "Gui/EmbeddedWebView.h"
@@ -470,6 +471,68 @@ void EmbeddedWebViewTest::testMediaQueriesKeepAttributes()
     QCOMPARE(f.view.width(), 800);
     QCOMPARE(QColor(f.render().pixel(150, 5)), QColor(0, 0, 255));
     QVERIFY(QColor(f.render().pixel(250, 5)) != QColor(0, 0, 255));
+}
+
+/** @short Messages which only specify the color of their text must not end up on a dark background */
+void EmbeddedWebViewTest::testDarkTheme()
+{
+    QFETCH(QByteArray, data);
+    QFETCH(QByteArray, contentType);
+    QFETCH(bool, darkBackground);
+
+    Fixture f;
+    QPalette palette(QColor(0x30, 0x30, 0x30));
+    palette.setColor(QPalette::WindowText, Qt::white);
+    palette.setColor(QPalette::Base, QColor(0x10, 0x10, 0x10));
+    palette.setColor(QPalette::Text, Qt::white);
+    f.load(data, contentType);
+    QCOMPARE(QColor(f.render().pixel(2, 2)), f.view.palette().color(QPalette::Base));
+    // it has to work for messages which are already open
+    f.view.setPalette(palette);
+    QCOMPARE(QColor(f.render().pixel(2, 2)), darkBackground ? QColor(0x10, 0x10, 0x10) : QColor(Qt::white));
+    f.view.changeColorScheme(Gui::EmbeddedWebView::ColorScheme::System);
+    QCOMPARE(QColor(f.render().pixel(2, 2)), QColor(0x10, 0x10, 0x10));
+}
+
+void EmbeddedWebViewTest::testDarkTheme_data()
+{
+    QTest::addColumn<QByteArray>("data");
+    QTest::addColumn<QByteArray>("contentType");
+    QTest::addColumn<bool>("darkBackground");
+
+    const QByteArray html("text/html; charset=utf-8");
+    QTest::newRow("no-colors") << QByteArray("<p>text</p>") << html << true;
+    QTest::newRow("css") << QByteArray("<p style='color: black'>text</p>") << html << false;
+    QTest::newRow("css-later-property") << QByteArray("<p style='margin:0;COLOR:#000'>text</p>") << html << false;
+    QTest::newRow("font") << QByteArray("<font color=black>text</font>") << html << false;
+    QTest::newRow("bgcolor") << QByteArray("<br><table><tr><td bgcolor='#eeeeee'>text</table>") << html << false;
+    QTest::newRow("border-only") << QByteArray("<p style='border-color: red'>text</p>") << html << true;
+    QTest::newRow("plaintext") << QByteArray("color: black") << QByteArray("text/plain; charset=utf-8") << true;
+}
+
+/** @short INI files store everything as strings */
+void EmbeddedWebViewTest::testColorSchemeIsRemembered()
+{
+    QTemporaryDir dir;
+    const QString fileName = dir.filePath(QStringLiteral("test.ini"));
+    FakeQnam qnam;
+    {
+        QSettings settings(fileName, QSettings::IniFormat);
+        Gui::EmbeddedWebView view(nullptr, &qnam, &settings);
+        view.changeColorScheme(Gui::EmbeddedWebView::ColorScheme::BlackOnWhite);
+    }
+    QSettings settings(fileName, QSettings::IniFormat);
+    Gui::EmbeddedWebView view(nullptr, &qnam, &settings);
+    QPalette palette(QColor(0x30, 0x30, 0x30));
+    palette.setColor(QPalette::Base, QColor(0x10, 0x10, 0x10));
+    view.setPalette(palette);
+    view.setStaticWidth(400);
+    qnam.resources[mainUrl] = {"<p>text</p>", "text/html"};
+    view.load(mainUrl);
+    qnam.deliver();
+    QImage image(view.size(), QImage::Format_RGB32);
+    view.render(&image);
+    QCOMPARE(QColor(image.pixel(2, 2)), QColor(Qt::white));
 }
 
 QTEST_MAIN(EmbeddedWebViewTest)

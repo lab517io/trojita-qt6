@@ -95,16 +95,16 @@ int askForSomethingUnlessTold(const QString &title, const QString &message, cons
     return res;
 }
 
-/** @short Return image data from the specified filename as a self-contained URL of the data: scheme
+/** @short Return the icon as a self-contained URL of the data: scheme
 
 The image is resized and always returned in the PNG format.
 */
-QString resizedImageAsDataUrl(const QString &fileName, const int extent)
+QString iconAsDataUrl(const QIcon &icon, const int extent)
 {
     QByteArray bdata;
     QBuffer buf(&bdata);
     buf.open(QIODevice::WriteOnly);
-    QIcon(fileName).pixmap(extent).toImage().save(&buf, "png");
+    icon.pixmap(extent).toImage().save(&buf, "png");
     return QLatin1String("data:image/png;base64,") + QString::fromUtf8(bdata.toBase64());
 }
 

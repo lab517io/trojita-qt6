@@ -51,11 +51,14 @@ protected:
     void keyReleaseEvent(QKeyEvent *event);
     /** painter reimplementation for notification **/
     void paintEvent(QPaintEvent *pe);
+    void changeEvent(QEvent *e) override;
     virtual void contextMenuEvent(QContextMenuEvent *e);
 private slots:
     void resetNotification();
     void slotPasteAsQuotation();
 private:
+    void updateWrapIndicatorColor();
+
     QString m_notification;
     QTimer *m_notificationTimer;
     bool m_couldBeSendRequest;

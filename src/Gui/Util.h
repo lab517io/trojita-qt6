@@ -30,6 +30,7 @@
 
 class QColor;
 class QFont;
+class QIcon;
 class QSettings;
 class QWidget;
 
@@ -44,7 +45,7 @@ QString pkgDataDir();
 int askForSomethingUnlessTold(const QString &title, const QString &message, const QString &settingsName,
                               QMessageBox::StandardButtons buttons, QWidget *parent, QSettings *settings);
 
-QString resizedImageAsDataUrl(const QString &fileName, const int extent);
+QString iconAsDataUrl(const QIcon &icon, const int extent);
 
 void messageBoxCritical(QWidget *parent, const QString &title, const QString &message);
 void messageBoxWarning(QWidget *parent, const QString &title, const QString &message);

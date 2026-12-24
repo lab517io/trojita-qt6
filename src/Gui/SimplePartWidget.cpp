@@ -117,6 +117,14 @@ void SimplePartWidget::slotMarkupPlainText()
                                       palette.link().color(), palette.linkVisited().color(), m_toggledQuotes));
 }
 
+void SimplePartWidget::changeEvent(QEvent *e)
+{
+    EmbeddedWebView::changeEvent(e);
+    // The colors are a part of the generated HTML
+    if (e->type() == QEvent::PaletteChange && m_isMarkedUp)
+        slotMarkupPlainText();
+}
+
 /** @short Show or hide one block of the quoted text */
 void SimplePartWidget::toggleQuote(const QUrl &url)
 {

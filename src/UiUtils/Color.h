@@ -25,10 +25,13 @@
 #define TROJITA_UIUTILS_COLOR_H
 
 class QColor;
+class QPalette;
 
 namespace UiUtils {
 
 QColor tintColor(const QColor &color, const QColor &tintColor);
+bool isDark(const QPalette &palette);
+QColor readableOnDark(const QColor &color, const QColor &background);
 
 }
 

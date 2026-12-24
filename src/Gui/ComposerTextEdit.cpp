@@ -44,9 +44,7 @@ ComposerTextEdit::ComposerTextEdit(QWidget *parent) : QTextEdit(parent)
     setLineWrapMode(QTextEdit::WidgetWidth);
     setWordWrapMode(QTextOption::WordWrap);
     m_wrapIndicatorOffset = fontMetrics().averageCharWidth() * 78;
-    QColor c = palette().color(QPalette::Active, foregroundRole());
-    c.setAlpha(26);
-    m_wrapIndicatorColor = UiUtils::tintColor(palette().color(QPalette::Active, backgroundRole()), c);
+    updateWrapIndicatorColor();
 
     m_notificationTimer = new QTimer(this);
     m_notificationTimer->setSingleShot(true);
@@ -54,6 +52,20 @@ ComposerTextEdit::ComposerTextEdit(QWidget *parent) : QTextEdit(parent)
 
     m_pasteQuoted = new QAction(tr("Paste as Quoted Text"), this);
     connect(m_pasteQuoted, &QAction::triggered, this, &ComposerTextEdit::slotPasteAsQuotation);
+}
+
+void ComposerTextEdit::updateWrapIndicatorColor()
+{
+    QColor c = palette().color(QPalette::Active, foregroundRole());
+    c.setAlpha(26);
+    m_wrapIndicatorColor = UiUtils::tintColor(palette().color(QPalette::Active, backgroundRole()), c);
+}
+
+void ComposerTextEdit::changeEvent(QEvent *e)
+{
+    QTextEdit::changeEvent(e);
+    if (e->type() == QEvent::PaletteChange)
+        updateWrapIndicatorColor();
 }
 
 void ComposerTextEdit::notify(const QString &n, uint timeout)

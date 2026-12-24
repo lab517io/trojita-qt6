@@ -40,16 +40,11 @@
 namespace Gui {
 
 OneEnvelopeAddress::OneEnvelopeAddress(QWidget *parent, const Imap::Message::MailAddress &address, MessageView *messageView, const Position lastOneInRow):
-    QLabel(parent), m_address(address), m_lastOneInRow(lastOneInRow), m_pluginManager(messageView->pluginManager())
+    QLabel(parent), m_isKnownContact(false), m_address(address), m_lastOneInRow(lastOneInRow), m_pluginManager(messageView->pluginManager())
 {
     setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::LinksAccessibleByMouse);
     setIndent(5);
     connect(this, &QLabel::linkHovered, this, &OneEnvelopeAddress::onLinkHovered);
-
-    QFontMetrics fm(font());
-    int iconSize = fm.boundingRect(QLatin1Char('M')).height();
-    contactKnownUrl = Gui::Util::resizedImageAsDataUrl(QStringLiteral(":/icons/contact-known.svg"), iconSize);
-    contactUnknownUrl = Gui::Util::resizedImageAsDataUrl(QStringLiteral(":/icons/contact-unknown.svg"), iconSize);
 
     connect(this, &QLabel::linkActivated, [](const QString &link) {
         // Trojita is registered to handle any mailto: URL
@@ -80,11 +75,27 @@ void OneEnvelopeAddress::processAddress()
 
 void OneEnvelopeAddress::finishProcessAddress(const QStringList &matchingDisplayNames)
 {
+    m_isKnownContact = !matchingDisplayNames.isEmpty();
+    updateText();
+}
+
+void OneEnvelopeAddress::changeEvent(QEvent *e)
+{
+    QLabel::changeEvent(e);
+    // The icon, which depends on the palette, is a part of the text
+    if (e->type() == QEvent::PaletteChange)
+        updateText();
+}
+
+void OneEnvelopeAddress::updateText()
+{
+    const int iconSize = QFontMetrics(font()).boundingRect(QLatin1Char('M')).height();
+    const auto contactIcon = UiUtils::bundledIcon(m_isKnownContact ? QStringLiteral("contact-known") : QStringLiteral("contact-unknown"));
     QUrl url = m_address.asUrl();
     QString icon = QString::fromUtf8("<span style=\"width: 4px;\">&nbsp;</span><a href=\"x-trojita-manage-contact:%1\">"
                                      "<img src=\"%2\" align=\"center\"/></a>").arg(
                 url.toString(QUrl::RemoveScheme),
-                matchingDisplayNames.isEmpty() ? contactUnknownUrl : contactKnownUrl);
+                Gui::Util::iconAsDataUrl(contactIcon, iconSize));
     QString address = m_address.prettyName(Imap::Message::MailAddress::FORMAT_SHORT_CLICKABLE);
     setText(address + icon + (m_lastOneInRow == Position::Middle ? tr(",") : QString()));
 }

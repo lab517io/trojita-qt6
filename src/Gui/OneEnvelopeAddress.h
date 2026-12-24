@@ -50,6 +50,9 @@ public:
 
     void contextMenuEvent(QContextMenuEvent *e) override;
 
+protected:
+    void changeEvent(QEvent *e) override;
+
 private slots:
     void onLinkHovered(const QString &target);
     void finishOnLinkHovered(const QStringList &matchingDisplayNames);
@@ -57,7 +60,9 @@ private slots:
     void finishProcessAddress(const QStringList &matchingDisplayNames);
 
 private:
-    QString contactKnownUrl, contactUnknownUrl;
+    void updateText();
+
+    bool m_isKnownContact;
     Imap::Message::MailAddress m_address;
     Position m_lastOneInRow;
     Plugins::PluginManager *m_pluginManager;

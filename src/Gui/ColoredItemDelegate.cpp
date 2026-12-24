@@ -21,6 +21,7 @@
 */
 
 #include "ColoredItemDelegate.h"
+#include "UiUtils/Color.h"
 
 namespace Gui
 {
@@ -54,7 +55,9 @@ void ColoredItemDelegate::paintWithForeground(QPainter *painter, const QStyleOpt
             viewOption.palette.setColor(QPalette::ColorGroup::Active, QPalette::HighlightedText, Qt::white);
         }
 
-        viewOption.palette.setColor(QPalette::ColorGroup::Inactive, QPalette::HighlightedText, itemForegroundColor);
+        viewOption.palette.setColor(QPalette::ColorGroup::Inactive, QPalette::HighlightedText, UiUtils::readableOnDark(
+                                        itemForegroundColor,
+                                        viewOption.palette.color(QPalette::ColorGroup::Inactive, QPalette::Highlight)));
     }
     QStyledItemDelegate::paint(painter, viewOption, index);
 }

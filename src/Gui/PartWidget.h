@@ -67,7 +67,13 @@ public:
 protected slots:
     void showDetails();
 
+protected:
+    void changeEvent(QEvent *e) override;
+
 private:
+    void updateIcon();
+
+    QString m_iconName;
     QLabel *m_icon, *m_text, *m_details;
     QFrame *m_seperator;
     QPushButton *m_detailButton;

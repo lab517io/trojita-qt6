@@ -48,6 +48,9 @@ private slots:
     void testHostileInput_data();
     void testNestedTables();
     void testMediaQueriesKeepAttributes();
+    void testDarkTheme();
+    void testDarkTheme_data();
+    void testColorSchemeIsRemembered();
 };
 
 #endif

@@ -65,6 +65,8 @@ public:
     void zoomOut() override;
     void zoomOriginal() override;
     void buildContextMenu(const QPoint &point, QMenu &menu) const;
+protected:
+    void changeEvent(QEvent *e) override;
 private slots:
     void slotFileNameRequested(QString *fileName);
     void slotMarkupPlainText();

@@ -21,9 +21,22 @@
 */
 
 #include "UiUtils/Color.h"
+#include <cmath>
 #include <QColor>
+#include <QPalette>
 
 namespace UiUtils {
+
+namespace {
+
+/** @short Relative luminance as defined by WCAG */
+qreal luminance(const QColor &color)
+{
+    auto linear = [](const qreal c) { return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
+    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+}
+
+}
 
 /** @short Return the source color tinted with the tintColor
 
@@ -47,6 +60,31 @@ QColor tintColor(const QColor &color, const QColor &tintColor)
                            a + inv_a * color.alphaF());
     }
     return finalColor;
+}
+
+/** @short Does this palette use bright text on a dark background? */
+bool isDark(const QPalette &palette)
+{
+    return palette.color(QPalette::Active, QPalette::Window).lightnessF()
+            < palette.color(QPalette::Active, QPalette::WindowText).lightnessF();
+}
+
+/** @short Make the color brighter if it would be hard to read on a dark background
+
+Colors are returned unchanged when the background is bright.
+*/
+QColor readableOnDark(const QColor &color, const QColor &background)
+{
+    const qreal backgroundLuminance = luminance(background);
+    if (!color.isValid() || backgroundLuminance > 0.18)
+        return color;
+    QColor res = color;
+    QColor white(Qt::white);
+    white.setAlphaF(0.1f);
+    // 4.5:1 is what WCAG requires for an ordinary text
+    for (int i = 0; i < 30 && (luminance(res) + 0.05) / (backgroundLuminance + 0.05) < 4.5; ++i)
+        res = tintColor(res, white);
+    return res;
 }
 
 }

@@ -42,8 +42,19 @@
 #include "Gui/MessageView.h"
 #include "Gui/Util.h"
 #include "Imap/Encoders.h"
+#include "UiUtils/Color.h"
+#include "UiUtils/IconLoader.h"
 
 namespace {
+
+/** @short Does the HTML code set colors of the text or of its background? */
+bool specifiesColors(const QString &html)
+{
+    // This is just a heuristic; a false positive merely leads to a bright background
+    static const QRegularExpression colorRe(QStringLiteral("(?<![\\w-])(color|bgcolor|background|background-color)\\s*[:=]"),
+                                            QRegularExpression::CaseInsensitiveOption);
+    return colorRe.match(html).hasMatch();
+}
 
 /** @short RAII pattern for counter manipulation */
 class Incrementor {
@@ -111,6 +122,7 @@ EmbeddedWebView::EmbeddedWebView(QWidget *parent, QNetworkAccessManager *network
     : QWidget(parent)
     , m_document(new HtmlDocument(this))
     , m_networkManager(networkManager)
+    , m_hasOwnColors(false)
     , m_needsRebuild(false)
     , m_insideSetHtml(false)
     , m_zoomFactor(1)
@@ -122,7 +134,7 @@ EmbeddedWebView::EmbeddedWebView(QWidget *parent, QNetworkAccessManager *network
     , m_autoScrollPixels(0)
     , m_staticWidth(0)
     , m_settings(profileSettings)
-    , m_colorScheme(ColorScheme::System)
+    , m_colorScheme(ColorScheme::Automatic)
 {
     // set to expanding, ie. "freely" - this is important so the widget will attempt to shrink below the sizehint!
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -233,6 +245,7 @@ void EmbeddedWebView::slotContentLoaded()
     reply->deleteLater();
 
     if (reply->error() != QNetworkReply::NoError) {
+        m_hasOwnColors = false;
         setHtml(errorPage(reply));
         emit loadFinished(false);
         return;
@@ -243,9 +256,12 @@ void EmbeddedWebView::slotContentLoaded()
     static const QRegularExpression charsetRe(QStringLiteral("charset\\s*=\\s*\"?([^\\s\";]+)"), QRegularExpression::CaseInsensitiveOption);
     const QByteArray charset = charsetRe.match(contentType).captured(1).toLatin1();
     const QByteArray data = reply->readAll();
+    m_hasOwnColors = false;
 
     if (mimeType == QLatin1String("text/html") || mimeType == QLatin1String("application/xhtml+xml")) {
-        setHtml(decodeHtml(data, charset));
+        const QString html = decodeHtml(data, charset);
+        m_hasOwnColors = specifiesColors(html);
+        setHtml(html);
     } else if (mimeType.startsWith(QLatin1String("image/"))) {
         m_resources[m_url] = data;
         setHtml(QStringLiteral("<html><body style=\"margin: 0\"><img src=\"%1\"/></body></html>")
@@ -278,7 +294,7 @@ QString EmbeddedWebView::errorPage(const QNetworkReply *reply)
                         "<img src=\"%2\" style=\"vertical-align: middle\"/>"
                         "<span style=\"font-family: sans-serif; color: gray; margin-left: 0.5em\">%1</span>")
                     .arg(reply->errorString().toHtmlEscaped(),
-                         Util::resizedImageAsDataUrl(QStringLiteral(":/icons/%1.svg").arg(emblem), 32));
+                         Util::iconAsDataUrl(UiUtils::bundledIcon(emblem), 32));
         }
     }
     return QStringLiteral("<pre>%1</pre>").arg(reply->errorString().toHtmlEscaped());
@@ -802,6 +818,7 @@ int EmbeddedWebView::staticWidth() const
 std::map<EmbeddedWebView::ColorScheme, QString> EmbeddedWebView::supportedColorSchemes()
 {
     std::map<EmbeddedWebView::ColorScheme, QString> map;
+    map[ColorScheme::Automatic] = tr("Automatic");
     map[ColorScheme::System] = tr("System colors");
     map[ColorScheme::AdjustedSystem] = tr("System theme adjusted for better contrast");
     map[ColorScheme::BlackOnWhite] = tr("Black on white, forced");
@@ -819,8 +836,9 @@ void EmbeddedWebView::setColorScheme(const ColorScheme colorScheme)
  */
 void EmbeddedWebView::loadColorScheme()
 {
-    ColorScheme schemeId = m_settings->value(Common::SettingsNames::msgViewColorScheme,  QVariant::fromValue(ColorScheme::System)).value<ColorScheme>();
-    setColorScheme(schemeId);
+    bool ok;
+    const auto schemeId = static_cast<ColorScheme>(m_settings->value(Common::SettingsNames::msgViewColorScheme).toInt(&ok));
+    setColorScheme(ok && supportedColorSchemes().count(schemeId) ? schemeId : ColorScheme::Automatic);
 }
 
 /**
@@ -838,12 +856,28 @@ void EmbeddedWebView::addCustomStylesheet(const QString &css)
     rebuildDocument();
 }
 
+/** @short Would the message be hard to read if it was put on top of a dark background?
+
+HTML mails are usually designed for a white background, and many of them only specify the color of the text.
+*/
+bool EmbeddedWebView::needsBrightBackground() const
+{
+    return m_colorScheme == ColorScheme::Automatic && m_hasOwnColors && UiUtils::isDark(palette());
+}
+
 /** @short Produce a stylesheet which has a lower priority than what is specified by the message */
 QString EmbeddedWebView::userStylesheet() const
 {
     QString bgName, fgName;
     QColor bg = palette().color(QPalette::Active, QPalette::Base),
-           fg = palette().color(QPalette::Active, QPalette::Text);
+           fg = palette().color(QPalette::Active, QPalette::Text),
+           link = palette().color(QPalette::Active, QPalette::Link);
+
+    if (needsBrightBackground()) {
+        bg = Qt::white;
+        fg = Qt::black;
+        link = Qt::blue;
+    }
 
     switch (m_colorScheme) {
     case ColorScheme::BlackOnWhite:
@@ -869,6 +903,7 @@ QString EmbeddedWebView::userStylesheet() const
         break;
     }
     case ColorScheme::System:
+    case ColorScheme::Automatic:
         bgName = bg.name();
         fgName = fg.name();
         break;
@@ -877,7 +912,7 @@ QString EmbeddedWebView::userStylesheet() const
                           "a:link { color: %3; }\n"
                           "pre, tt, code, kbd, samp { font-size: 13px; }\n"
                           "pre { white-space: pre-wrap; }\n").arg(
-                bgName, fgName, palette().color(QPalette::Active, QPalette::Link).name()) + m_customCss;
+                bgName, fgName, link.name()) + m_customCss;
 }
 
 }

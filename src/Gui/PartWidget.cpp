@@ -237,7 +237,8 @@ PartStatusWidget::PartStatusWidget(QWidget *parent)
 
 void PartStatusWidget::showStatus(const QString &icon, const QString &status, const QString &details)
 {
-    m_icon->setPixmap(UiUtils::loadIcon(icon).pixmap(style()->pixelMetric(QStyle::PM_SmallIconSize)));
+    m_iconName = icon;
+    updateIcon();
     m_text->setText(status);
     m_details->setText(details);
     if (!details.isEmpty() && !m_detailButton->isVisible()) {
@@ -246,6 +247,18 @@ void PartStatusWidget::showStatus(const QString &icon, const QString &status, co
         m_detailButton->hide();
     }
     show();
+}
+
+void PartStatusWidget::updateIcon()
+{
+    m_icon->setPixmap(UiUtils::loadIcon(m_iconName).pixmap(style()->pixelMetric(QStyle::PM_SmallIconSize)));
+}
+
+void PartStatusWidget::changeEvent(QEvent *e)
+{
+    QFrame::changeEvent(e);
+    if (e->type() == QEvent::PaletteChange && !m_iconName.isEmpty())
+        updateIcon();
 }
 
 void PartStatusWidget::showDetails()

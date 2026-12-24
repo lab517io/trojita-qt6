@@ -25,6 +25,7 @@
 #include "Imap/Model/ItemRoles.h"
 #include "Imap/Model/MsgListModel.h"
 #include "MsgListView.h"
+#include "UiUtils/Color.h"
 
 namespace Gui
 {
@@ -88,7 +89,8 @@ void MsgItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &optio
     QStyleOptionViewItem viewOption(option);
     auto foregroundColor = itemColor(index);
     if (foregroundColor.isValid())
-        viewOption.palette.setColor(QPalette::Text, foregroundColor);
+        viewOption.palette.setColor(QPalette::Text, UiUtils::readableOnDark(
+                                        foregroundColor, option.palette.color(QPalette::Active, QPalette::Base)));
     viewOption.font = itemFont(index);
     ColoredItemDelegate::paintWithForeground(painter, viewOption, index, foregroundColor);
 }

@@ -31,6 +31,7 @@
 #include "ProtocolLoggerWidget.h"
 #include "Common/FileLogger.h"
 #include "Imap/Model/Utils.h"
+#include "UiUtils/Color.h"
 
 namespace Gui {
 
@@ -165,6 +166,8 @@ void ProtocolLoggerWidget::flushToWidget(const uint connectionId, Common::RingBu
     using namespace Common;
 
     QPlainTextEdit *w = getLogger(connectionId);
+    const bool dark = UiUtils::isDark(palette());
+    const QString statusBackground = dark ? QStringLiteral("#404040") : QStringLiteral("#d0d0d0");
 
     if (buf.skippedCount()) {
         w->appendHtml(tr("<p style=\"color: #bb0000\"><i><b>%n message(s)</b> were skipped because this widget was hidden.</i></p>",
@@ -181,19 +184,19 @@ void ProtocolLoggerWidget::flushToWidget(const uint connectionId, Common::RingBu
         switch (it->kind) {
         case LOG_IO_WRITTEN:
             if (it->message.startsWith(QLatin1String("***"))) {
-                textColor = QStringLiteral("#800080");
-                bgColor = QStringLiteral("#d0d0d0");
+                textColor = dark ? QStringLiteral("#e090e0") : QStringLiteral("#800080");
+                bgColor = statusBackground;
             } else {
-                textColor = QStringLiteral("#800000");
+                textColor = dark ? QStringLiteral("#ff9090") : QStringLiteral("#800000");
                 direction = QStringLiteral("<span style=\"color: #c0c0c0;\">&gt;&gt;&gt;&nbsp;</span>");
             }
             break;
         case LOG_IO_READ:
             if (it->message.startsWith(QLatin1String("***"))) {
-                textColor = QStringLiteral("#808000");
-                bgColor = QStringLiteral("#d0d0d0");
+                textColor = dark ? QStringLiteral("#d8d870") : QStringLiteral("#808000");
+                bgColor = statusBackground;
             } else {
-                textColor = QStringLiteral("#008000");
+                textColor = dark ? QStringLiteral("#80d880") : QStringLiteral("#008000");
                 direction = QStringLiteral("<span style=\"color: #c0c0c0;\">&lt;&lt;&lt;&nbsp;</span>");
             }
             break;

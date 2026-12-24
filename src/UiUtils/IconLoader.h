@@ -28,6 +28,7 @@
 namespace UiUtils {
 
 QIcon loadIcon(const QString &name);
+QIcon bundledIcon(const QString &name);
 
 }
 

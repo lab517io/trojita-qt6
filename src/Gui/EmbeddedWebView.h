@@ -66,6 +66,11 @@ public:
         AdjustedSystem,
         /** @short Use boring black-text-on-white-background */
         BlackOnWhite,
+        /** @short System's color scheme, but use a bright background for HTML content which comes with its own colors
+
+        The numeric values are stored in the settings, so new items have to be added to the end.
+        */
+        Automatic,
     };
 
     EmbeddedWebView(QWidget *parent, QNetworkAccessManager *networkManager, QSettings *profileSettings);
@@ -138,6 +143,7 @@ private:
     QPoint toDocument(const QPoint &pos) const;
     void updateHover(const QPoint &pos);
     void scrollToSelection();
+    bool needsBrightBackground() const;
     static QString errorPage(const QNetworkReply *reply);
 private slots:
     void autoScroll();
@@ -147,6 +153,8 @@ private:
     std::unique_ptr<HtmlDocument> m_document;
     QNetworkAccessManager *m_networkManager;
     QString m_html;
+    /** @short Does the current HTML code, as opposed to our own markup, specify any colors? */
+    bool m_hasOwnColors;
     QUrl m_url;
     QUrl m_hoveredLink;
     QPointer<QNetworkReply> m_contentReply;
